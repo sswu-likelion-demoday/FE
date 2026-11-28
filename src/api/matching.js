@@ -63,6 +63,9 @@ export const createCategoryMatch = (data) => post("/category-matches/requests", 
 //   members: [{ userId, name, departmentName, admissionYear, profileImageUrl, mbti, contact }] }
 export const getCategoryMatchResult = (requestId) =>
   get(`/category-matches/requests/${encodeURIComponent(requestId)}/result`);
+// 부족한 기운 조회
+// { deficientElements: ["WATER"], elements: { WOOD, FIRE, EARTH, METAL, WATER } }
+export const getSajuElements = () => get("/matching/saju/elements");
 
 // 추천 자체는 슬롯을 차감하지 않으며, 채팅 요청 수락 후 관계가 생성되면 차감됨
 export const createMatchRequest = (recommendationId) =>
