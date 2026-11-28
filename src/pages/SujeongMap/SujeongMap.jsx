@@ -1,6 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./SujeongMap.scss";
+import { getRelationshipMap } from "../../api/relationshipMap";
 import BottomNav from "../../components/BottomNav/BottomNav";
 import MatchingHeader from "../Matching/components/MatchingHeader";
 import logo_symbol_2 from "../../assets/images/Onboarding/logo_symbol_2.svg";
@@ -14,54 +15,90 @@ import select_map from "../../assets/images/SujeongMap/select_map.svg";
 const MIN_SCALE = 0.7;
 const MAX_SCALE = 2;
 
-// 지도 가운데 (나리 구슬 가운데, 지도 영역 기준)
-// Figma 나리 구슬 X 158, Y 395 → 158 + 38, 395 - 107(헤더) + 38
+// 지도 가운데 (내 구슬 가운데, 지도 영역 기준)
+// Figma 내 구슬 X 158, Y 395 → 158 + 38, 395 - 107(헤더) + 38
 const CENTER_X = 196;
 const CENTER_Y = 326;
 
-// 내 주변 수정들 (확인용 임시 데이터)
-// x, y는 지도 안에서 구슬 가운데 위치
-const orbData = [
-  {
-    id: 1,
-    className: "orb01",
-    name: "달빛여우",
-    stage: 2,
-    stageName: "알아가는 중",
-    x: 269,
-    y: 228,
-  },
-  {
-    id: 2,
-    className: "orb02",
-    name: "새벽산책",
-    stage: 1,
-    stageName: "첫 만남",
-    x: 79,
-    y: 195,
-  },
-  {
-    id: 3,
-    className: "orb03",
-    name: "고양이 집사",
-    stage: 3,
-    stageName: "가까워지는 중",
-    x: 329,
-    y: 122,
-  },
-  {
-    id: 4,
-    className: "orb04",
-    name: "밤양갱",
-    stage: 1,
-    stageName: "첫 만남",
-    x: 393,
-    y: 461,
-  },
-];
+// 단계별 나와의 거리(구슬 가운데 기준)와 구슬 크기
+// 단계가 높을수록 가깝고 크게 (3·2·1단계는 안쪽부터 원 01·02·03 위)
+const stageLayout = {
+  4: { radius: 80, size: "lg" },
+  3: { radius: 124, size: "lg" },
+  2: { radius: 174.5, size: "md" },
+  1: { radius: 243, size: "sm" },
+};
+
+// 구슬 크기별 한 변 길이 (위치 계산용, scss의 size_* 와 같은 값)
+const orbSizes = { lg: 50, md: 40, sm: 30 };
+
+// 구슬끼리 최소 간격, 겹치지 않는 자리를 찾을 때 시도 횟수
+const ORB_GAP = 16;
+const MAX_TRY = 50;
+
+// API 관계 목록 → 지도 위 구슬 (x, y는 지도 안에서 구슬 가운데 위치)
+// 거리는 단계로 정하고, 원 위의 각도는 불러올 때마다 무작위
+const toOrbs = (relationships) => {
+  const placed = [];
+
+  return relationships.map((relationship) => {
+    const stage = Math.min(4, Math.max(1, relationship.currentStage?.stage ?? 1));
+    const { radius, size } = stageLayout[stage];
+    const half = orbSizes[size] / 2;
+
+    // 이미 놓인 구슬과 겹치지 않는 각도를 찾음 (못 찾으면 마지막 각도 사용)
+    const isFree = (px, py) =>
+      placed.every(
+        (orb) => Math.hypot(orb.x - px, orb.y - py) >= orb.half + half + ORB_GAP,
+      );
+    let x = CENTER_X;
+    let y = CENTER_Y;
+    for (let i = 0; i < MAX_TRY; i += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      x = CENTER_X + radius * Math.cos(angle);
+      y = CENTER_Y + radius * Math.sin(angle);
+      if (isFree(x, y)) break;
+    }
+    placed.push({ x, y, half });
+
+    const { partner } = relationship;
+    return {
+      id: relationship.relationshipId,
+      chatRoomId: relationship.chatRoomId,
+      name: partner.nickname,
+      image: partner.profileImageUnlocked ? partner.profileImageUrl : null,
+      stage,
+      stageName: relationship.currentStage?.name ?? "",
+      size,
+      x,
+      y,
+    };
+  });
+};
 
 const SujeongMap = () => {
   const navigate = useNavigate();
+
+  // 내 닉네임과 주변 수정들 - 수정맵 조회 API
+  const [myNickname, setMyNickname] = useState(
+    sessionStorage.getItem("nickname") ?? "",
+  );
+  const [orbs, setOrbs] = useState([]);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    getRelationshipMap()
+      .then((data) => {
+        if (!active) return;
+        if (data.me?.nickname) setMyNickname(data.me.nickname);
+        setOrbs(toOrbs(data.relationships ?? []));
+      })
+      .catch((err) => active && setError(err.message));
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // 지도 확대 비율과 이동 위치
   const [scale, setScale] = useState(1);
@@ -88,7 +125,7 @@ const SujeongMap = () => {
     return Math.hypot(a.x - b.x, a.y - b.y);
   };
 
-  // 선택한 수정을 화면 가운데(나리 자리)로 옮김
+  // 선택한 수정을 화면 가운데(내 자리)로 옮김
   const handleSelect = (orb) => {
     setSelected(orb);
     setIsFocusing(true);
@@ -167,13 +204,15 @@ const SujeongMap = () => {
           <div className="sm_m_me">
             <img src={logo_symbol_2} alt="" />
           </div>
-          <p className="sm_m_name">나리</p>
-          {orbData.map((orb) => {
+          <p className="sm_m_name">{myNickname}</p>
+          {orbs.map((orb) => {
             const isSelected = selected && selected.id === orb.id;
+            const half = orbSizes[orb.size] / 2;
             return (
               <div
                 key={orb.id}
-                className={`sm_m_orb ${orb.className}`}
+                className={`sm_m_orb size_${orb.size}`}
+                style={{ left: orb.x - half, top: orb.y - half }}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => handleSelect(orb)}
               >
@@ -186,16 +225,23 @@ const SujeongMap = () => {
         {selected && (
           <div className="sm_m_card">
             <div className="sm_m_card_top">
-              <img src={matching_mascot} alt="" className="sm_m_card_profile" />
-              <p className="sm_m_card_name">{selected.name}</p>
-              {/* 화살표 누르면 이 수정과의 채팅방으로 이동 (임시: 수정 id를 채팅방 id로 사용) */}
+              {/* 프로필 사진이 공개된 수정만 실제 사진, 아니면 기본 이미지 */}
               <img
-                src={header_back}
+                src={selected.image || matching_mascot}
                 alt=""
-                className="sm_m_card_arrow"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => navigate(`/chat/${selected.id}`)}
+                className="sm_m_card_profile"
               />
+              <p className="sm_m_card_name">{selected.name}</p>
+              {/* 화살표 누르면 이 수정과의 채팅방으로 이동 */}
+              {selected.chatRoomId != null && (
+                <img
+                  src={header_back}
+                  alt=""
+                  className="sm_m_card_arrow"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => navigate(`/chat/${selected.chatRoomId}`)}
+                />
+              )}
             </div>
             <div className="sm_m_card_stage">
               <span>{selected.stage}단계</span>
@@ -212,7 +258,12 @@ const SujeongMap = () => {
           </div>
         )}
         {!isMoved && !selected && (
-          <p className="sm_m_title">수정을 눌러 연결된 관계를 확인해 보세요</p>
+          <p className="sm_m_title">
+            {error ||
+              (orbs.length === 0
+                ? "아직 연결된 수정이 없어요"
+                : "수정을 눌러 연결된 관계를 확인해 보세요")}
+          </p>
         )}
         {!isMoved && !selected && (
           <p className="sm_m_desc">
