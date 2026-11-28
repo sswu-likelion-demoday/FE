@@ -63,6 +63,11 @@ export const createCategoryMatch = (data) => post("/category-matches/requests", 
 //   members: [{ userId, name, departmentName, admissionYear, profileImageUrl, mbti, contact }] }
 export const getCategoryMatchResult = (requestId) =>
   get(`/category-matches/requests/${encodeURIComponent(requestId)}/result`);
+
+// 카테고리 매칭 결과 확인 완료 - 이후 같은 카테고리 재신청 가능
+// (명세: PATCH /category-matches/{id}/confirm, 백엔드 실제 메서드·경로 기준) → data: null
+export const confirmCategoryMatch = (requestId) =>
+  post(`/category-matches/requests/${encodeURIComponent(requestId)}/confirm`);
 // 부족한 기운 조회
 // { deficientElements: ["WATER"], elements: { WOOD, FIRE, EARTH, METAL, WATER } }
 export const getSajuElements = () => get("/matching/saju/elements");

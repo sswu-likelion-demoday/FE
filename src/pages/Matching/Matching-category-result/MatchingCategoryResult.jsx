@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./MatchingCategoryResult.scss";
+import { confirmCategoryMatch } from "../../../api/matching";
 import BottomNav from "../../../components/BottomNav/BottomNav";
 import MatchingHeader from "../components/MatchingHeader";
 import CategoryMatchResultPage from "../components/CategoryMatchResultPage";
@@ -24,12 +26,32 @@ const MatchingCategoryResult = () => {
     kakaoId: member.contact,
   }));
 
+  // 확인 완료 - 결과 확인 완료 API 호출 후 매칭 홈으로 (같은 카테고리 재신청 가능해짐)
+  const requestId = location.state?.requestId;
+  const [isConfirming, setIsConfirming] = useState(false);
+
+  const handleComplete = async () => {
+    if (isConfirming) return;
+    if (requestId == null || profiles.length === 0) {
+      navigate("/matching");
+      return;
+    }
+    setIsConfirming(true);
+    try {
+      await confirmCategoryMatch(requestId);
+      navigate("/matching", { replace: true });
+    } catch (err) {
+      alert(err.message);
+      setIsConfirming(false);
+    }
+  };
+
   return (
     <div className="page MatchingCategoryResult_wrap">
       <MatchingHeader title={categoryLabels[category]} />
       <CategoryMatchResultPage
         profiles={profiles}
-        onComplete={() => navigate("/matching")}
+        onComplete={handleComplete}
       />
       <BottomNav initialMenu="matching" />
     </div>
