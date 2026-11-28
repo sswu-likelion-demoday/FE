@@ -117,16 +117,20 @@ const CategoryMatchingFormPage = ({
       </fieldset>
 
       <label className="category_form_partial">
-        <span>조건이 전부 맞지 않아도 매칭할래요</span>
+        <span>희망 인원이 다 모이지 않아도 괜찮아요</span>
         <input
           type="checkbox"
           role="switch"
           name="allowPartialMatch"
+          aria-describedby={`${id}-partial-desc`}
           checked={allowPartialMatch}
           onChange={(e) => setAllowPartialMatch(e.target.checked)}
           disabled={submitting}
         />
       </label>
+      <p id={`${id}-partial-desc`} className="category_form_partial_desc">
+        24시간 동안 희망 인원을 기다린 뒤, 인원이 부족하면 최소 2명부터 매칭돼요.
+      </p>
       <div className="category_form_submit">
         <BottomButton type="submit" disabled={submitting}>
           {submitting ? "신청 중…" : "매칭 신청"}
