@@ -244,12 +244,14 @@
   }
 }
 
+// 화면 높이와 상관없이 하단 메뉴(90px) 위 33px에 고정
+// Figma(393×852) y 705, 높이 24 → 852 - 705 - 24 = 123
 .sm_m_location {
-  position: absolute;
-  top: 598px;
+  position: fixed;
+  bottom: calc(90px + 33px);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 1;
+  z-index: 10;
   display: flex;
   align-items: center;
   gap: 3px;
