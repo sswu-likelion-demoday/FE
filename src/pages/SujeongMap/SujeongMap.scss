@@ -166,9 +166,8 @@
   position: absolute;
 }
 
-.sm_m_orb.orb01 {
-  top: 203px;
-  left: 244px;
+// 구슬 크기 (위치는 단계에 따라 JSX에서 계산)
+.sm_m_orb.size_lg {
   width: 50px;
   height: 50px;
 
@@ -180,9 +179,7 @@
   }
 }
 
-.sm_m_orb.orb02 {
-  top: 175px;
-  left: 59px;
+.sm_m_orb.size_md {
   width: 40px;
   height: 40px;
 
@@ -194,23 +191,7 @@
   }
 }
 
-.sm_m_orb.orb03 {
-  top: 107px;
-  left: 314px;
-  width: 30px;
-  height: 30px;
-
-  img {
-    width: 44px;
-    height: 44px;
-    left: -7px;
-    top: -7px;
-  }
-}
-
-.sm_m_orb.orb04 {
-  top: 446px;
-  left: 378px;
+.sm_m_orb.size_sm {
   width: 30px;
   height: 30px;
 
@@ -304,6 +285,8 @@
   width: 50px;
   height: 50px;
   margin: 2.84px 2.84px 2.84px 0;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .sm_m_card_name {
