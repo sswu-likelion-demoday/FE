@@ -36,7 +36,6 @@ const MatchingCategoryForm = () => {
     <div className="page MatchingCategoryForm_wrap">
       <MatchingHeader title={categoryLabels[category]} />
       <CategoryMatchingFormPage
-        initialValues={{ admissionYearMin: 22, admissionYearMax: 22 }}
         onSubmit={handleSubmit}
         submitting={submitting}
       />

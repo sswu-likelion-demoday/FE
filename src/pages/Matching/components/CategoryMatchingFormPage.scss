@@ -59,6 +59,15 @@
     input { text-align: center; }
   }
 
+  // 라벨 옆 안내 문구 (선택 / 나 포함 2~4명)
+  &_note {
+    margin-left: 4px;
+    color: var(--text);
+    opacity: 0.5;
+    font-size: 13px;
+    font-weight: 400;
+  }
+
   &_members { margin-top: 18px; }
   &_count {
     display: flex;

@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import "./MatchingStart.scss";
-import { getMatchingStatus, postNormalMatching } from "../../../api/matching";
+import {
+  getMatchingHome,
+  getMatchingStatus,
+  postNormalMatching,
+} from "../../../api/matching";
+import { toCountText } from "../data/countText";
 import BottomNav from "../../../components/BottomNav/BottomNav";
 import MatchingHeader from "../components/MatchingHeader";
 import BottomButton from "../../Onboarding/Preference/components/BottomButton";
@@ -10,6 +15,7 @@ import crystal_orb from "../../../assets/images/Matching/crystal_orb.svg";
 
 const MatchingStart = () => {
   const navigate = useNavigate();
+  const location = useLocation();
 
   // 매칭 이용 상태 - 매칭 이용 횟수 조회 API
   const [status, setStatus] = useState(null);
@@ -17,6 +23,17 @@ const MatchingStart = () => {
   useEffect(() => {
     getMatchingStatus()
       .then(setStatus)
+      .catch((err) => console.error(err));
+  }, []);
+
+  // 비어있는 수정 개수 - 매칭 홈에서 넘겨받고, 새로고침 대비 매칭 홈 조회 API로 다시 확인
+  const [emptySlotCount, setEmptySlotCount] = useState(
+    location.state?.emptySlotCount ?? null,
+  );
+
+  useEffect(() => {
+    getMatchingHome()
+      .then((data) => setEmptySlotCount(data.relationshipSlots.available))
       .catch((err) => console.error(err));
   }, []);
 
@@ -54,7 +71,7 @@ const MatchingStart = () => {
       <MatchingHeader title="매칭" />
       <div className="matchingstart_main">
         <p className="ms_m_title">
-          하나의 수정을
+          {emptySlotCount ? `${toCountText(emptySlotCount)} 수정을` : "수정을"}
           <br />더 연결할 수 있어요!
         </p>
         <img src={normal_matching} alt="" className="ms_m_crystal" />
