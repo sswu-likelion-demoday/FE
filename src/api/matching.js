@@ -48,6 +48,26 @@ export const postSajuMatching = () => post("/matching/saju/recommendations");
 export const getSajuSettings = () => get("/matching/saju");
 export const saveSajuSettings = (data) => request("PUT", "/matching/saju", data);
 
+// 카테고리 매칭 상태 조회 (카테고리 매칭 홈)
+// { categories: [{ category: "MEAL" | "MENTORING" | "STUDY" | "EXERCISE",
+//   state: "NONE" | "WAITING" | "RESULT_PENDING", requestId, hasNewResult }] }
+export const getCategoryMatchStatus = () => get("/category-matches/status");
+
+// 카테고리 매칭 신청 (명세: POST /category-matches, 백엔드 실제 경로 기준)
+// body: { category, memberCount, conditions: { admissionYearMin, admissionYearMax, department, mbti }, allowPartialMatch }
+// { requestId, category, status: "WAITING", createdAt }
+export const createCategoryMatch = (data) => post("/category-matches/requests", data);
+
+// 카테고리 매칭 결과 상세 조회 (명세: /category-matches/{id}/result, 백엔드 실제 경로 기준)
+// { requestId, category, status, groupId,
+//   members: [{ userId, name, departmentName, admissionYear, profileImageUrl, mbti, contact }] }
+export const getCategoryMatchResult = (requestId) =>
+  get(`/category-matches/requests/${encodeURIComponent(requestId)}/result`);
+
+// 카테고리 매칭 결과 확인 완료 - 이후 같은 카테고리 재신청 가능
+// (명세: PATCH /category-matches/{id}/confirm, 백엔드 실제 메서드·경로 기준) → data: null
+export const confirmCategoryMatch = (requestId) =>
+  post(`/category-matches/requests/${encodeURIComponent(requestId)}/confirm`);
 // 부족한 기운 조회
 // { deficientElements: ["WATER"], elements: { WOOD, FIRE, EARTH, METAL, WATER } }
 export const getSajuElements = () => get("/matching/saju/elements");
