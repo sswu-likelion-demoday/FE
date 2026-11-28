@@ -21,12 +21,13 @@ const CENTER_X = 196;
 const CENTER_Y = 326;
 
 // 단계별 나와의 거리(구슬 가운데 기준)와 구슬 크기
-// 단계가 높을수록 가깝고 크게 (3·2·1단계는 안쪽부터 원 01·02·03 위)
+// 구슬은 항상 원 선 위에 놓임 (radius = scss 원 지름 / 2)
+// 4단계: 원 01 / 3단계: 원 02 / 2단계: 원 03 / 1단계: 원 04 (확대해야 보임)
 const stageLayout = {
-  4: { radius: 80, size: "lg" },
-  3: { radius: 124, size: "lg" },
-  2: { radius: 174.5, size: "md" },
-  1: { radius: 243, size: "sm" },
+  4: { radius: 124, size: "lg" },
+  3: { radius: 174.5, size: "md" },
+  2: { radius: 243, size: "sm" },
+  1: { radius: 311.7, size: "sm" },
 };
 
 // 구슬 크기별 한 변 길이 (위치 계산용, scss의 size_* 와 같은 값)
@@ -116,6 +117,12 @@ const SujeongMap = () => {
   // 처음 화면에서 한 번이라도 움직였는지
   const isMoved = scale !== 1 || moveX !== 0 || moveY !== 0;
 
+  // 기본 화면에서는 4·3·2단계만, 확대하면 바깥 원의 1단계까지 보여줌
+  const isZoomedIn = scale > 1;
+  const visibleOrbs = isZoomedIn ? orbs : orbs.filter((orb) => orb.stage > 1);
+  const selectedOrb =
+    selected && visibleOrbs.some((orb) => orb.id === selected.id) ? selected : null;
+
   const changeScale = (nextScale) => {
     setScale(Math.min(MAX_SCALE, Math.max(MIN_SCALE, nextScale)));
   };
@@ -201,12 +208,14 @@ const SujeongMap = () => {
           <span className="sm_m_circle circle01" />
           <span className="sm_m_circle circle02" />
           <span className="sm_m_circle circle03" />
+          {/* 1단계 원은 기본 화면에서는 숨기고 확대하면 보여줌 */}
+          {isZoomedIn && <span className="sm_m_circle circle04" />}
           <div className="sm_m_me">
             <img src={logo_symbol_2} alt="" />
           </div>
           <p className="sm_m_name">{myNickname}</p>
-          {orbs.map((orb) => {
-            const isSelected = selected && selected.id === orb.id;
+          {visibleOrbs.map((orb) => {
+            const isSelected = selectedOrb && selectedOrb.id === orb.id;
             const half = orbSizes[orb.size] / 2;
             return (
               <div
@@ -222,42 +231,42 @@ const SujeongMap = () => {
             );
           })}
         </div>
-        {selected && (
+        {selectedOrb && (
           <div className="sm_m_card">
             <div className="sm_m_card_top">
               {/* 프로필 사진이 공개된 수정만 실제 사진, 아니면 기본 이미지 */}
               <img
-                src={selected.image || matching_mascot}
+                src={selectedOrb.image || matching_mascot}
                 alt=""
                 className="sm_m_card_profile"
               />
-              <p className="sm_m_card_name">{selected.name}</p>
+              <p className="sm_m_card_name">{selectedOrb.name}</p>
               {/* 화살표 누르면 이 수정과의 채팅방으로 이동 */}
-              {selected.chatRoomId != null && (
+              {selectedOrb.chatRoomId != null && (
                 <img
                   src={header_back}
                   alt=""
                   className="sm_m_card_arrow"
                   onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => navigate(`/chat/${selected.chatRoomId}`)}
+                  onClick={() => navigate(`/chat/${selectedOrb.chatRoomId}`)}
                 />
               )}
             </div>
             <div className="sm_m_card_stage">
-              <span>{selected.stage}단계</span>
-              <p>{selected.stageName}</p>
+              <span>{selectedOrb.stage}단계</span>
+              <p>{selectedOrb.stageName}</p>
             </div>
             <div className="sm_m_card_bars">
               {[1, 2, 3, 4].map((step) => {
                 let barClass = "";
-                if (step < selected.stage) barClass = "done";
-                if (step === selected.stage) barClass = "now";
+                if (step < selectedOrb.stage) barClass = "done";
+                if (step === selectedOrb.stage) barClass = "now";
                 return <span key={step} className={barClass} />;
               })}
             </div>
           </div>
         )}
-        {!isMoved && !selected && (
+        {!isMoved && !selectedOrb && (
           <p className="sm_m_title">
             {error ||
               (orbs.length === 0
@@ -265,7 +274,7 @@ const SujeongMap = () => {
                 : "수정을 눌러 연결된 관계를 확인해 보세요")}
           </p>
         )}
-        {!isMoved && !selected && (
+        {!isMoved && !selectedOrb && (
           <p className="sm_m_desc">
             나와의 거리가 가까울수록
             <br />더 깊은 관계를 맺은 수정이에요
