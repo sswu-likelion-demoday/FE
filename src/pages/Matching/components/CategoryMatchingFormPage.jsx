@@ -72,7 +72,9 @@ const CategoryMatchingFormPage = ({
           </div>
         </div>
         <label className="category_form_field" htmlFor={`${id}-department`}>
-          <span>학과</span>
+          <span>
+            학과 <small className="category_form_note">(선택)</small>
+          </span>
           <input
             id={`${id}-department`}
             name="department"
@@ -81,7 +83,9 @@ const CategoryMatchingFormPage = ({
           />
         </label>
         <label className="category_form_field" htmlFor={`${id}-mbti`}>
-          <span>MBTI</span>
+          <span>
+            MBTI <small className="category_form_note">(선택)</small>
+          </span>
           <input
             id={`${id}-mbti`}
             type="text"
@@ -98,7 +102,9 @@ const CategoryMatchingFormPage = ({
       </fieldset>
 
       <fieldset disabled={submitting} className="category_form_members">
-        <legend>희망 인원</legend>
+        <legend>
+          희망 인원 <small className="category_form_note">(나 포함 2~4명)</small>
+        </legend>
         <label className="category_form_count" htmlFor={`${id}-count`}>
           <input
             id={`${id}-count`}

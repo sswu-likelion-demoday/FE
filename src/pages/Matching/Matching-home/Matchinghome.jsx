@@ -5,6 +5,7 @@ import { getMatchingHome } from "../../../api/matching";
 import BottomNav from "../../../components/BottomNav/BottomNav";
 import MatchingButton from "../components/MatchingButton";
 import MatchingCard from "../components/MatchingCard";
+import { toCountText } from "../data/countText";
 import logo_matching from "../../../assets/images/Matching/logo_symbol_matching.svg";
 
 const Matchinghome = () => {
@@ -80,12 +81,14 @@ const Matchinghome = () => {
         <p className="mh_m_desc">
           {error || (slots === null ? "수정 개수를 확인하고 있어요." : isFull
             ? "맺어진 수정에 집중해 주세요"
-            : "하나의 수정을 더 찾을 수 있어요.")}
+            : `${toCountText(emptySlotCount)} 수정을 더 찾을 수 있어요.`)}
         </p>
         <MatchingCard
           isFull={isFull}
           disabled={!canMatch}
-          onClick={() => canMatch && navigate("/matching/start")}
+          onClick={() =>
+            canMatch && navigate("/matching/start", { state: { emptySlotCount } })
+          }
         />
         <MatchingButton
           label="테마별 수정구함"
