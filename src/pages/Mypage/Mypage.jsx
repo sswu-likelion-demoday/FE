@@ -22,31 +22,58 @@ const Mypage = () => {
   const navigate = useNavigate();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [mypageData, setMypageData] = useState(null);
+  const [loadErrors, setLoadErrors] = useState({});
 
   useEffect(() => {
+    let ignore = false;
+
     const fetchMypage = async () => {
       const accessToken = sessionStorage.getItem("accessToken");
 
       if (!accessToken) return;
 
-      try {
-        const [data, walletData, blockedData] = await Promise.all([
-          getMypage(accessToken),
-          getWalletTransactions(accessToken, { type: "EARN" }),
-          getBlockedUsers(accessToken),
-        ]);
+      const [profile, wallet, blocked] = await Promise.allSettled([
+        getMypage(accessToken),
+        getWalletTransactions(accessToken, { type: "EARN" }),
+        getBlockedUsers(accessToken),
+      ]);
 
-        setMypageData({
-          ...data,
-          currencyBalance: walletData.balance,
-          blockedUserCount: blockedData.totalBlockedCount,
-        });
-      } catch (error) {
-        console.error("마이페이지 조회 실패:", error);
+      if (ignore) return;
+
+      setMypageData({
+        ...(profile.status === "fulfilled" ? profile.value : {}),
+        currencyBalance:
+          wallet.status === "fulfilled" ? wallet.value.balance : null,
+        blockedUserCount:
+          blocked.status === "fulfilled"
+            ? blocked.value.totalBlockedCount
+            : null,
+      });
+
+      setLoadErrors({
+        profile: profile.status === "rejected",
+        wallet: wallet.status === "rejected",
+        blocked: blocked.status === "rejected",
+      });
+
+      if (profile.status === "rejected") {
+        console.error("프로필 조회 실패:", profile.reason);
+      }
+
+      if (wallet.status === "rejected") {
+        console.error("수정구 조회 실패:", wallet.reason);
+      }
+
+      if (blocked.status === "rejected") {
+        console.error("차단 목록 조회 실패:", blocked.reason);
       }
     };
 
     fetchMypage();
+
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   const handleLogout = async () => {
@@ -75,9 +102,11 @@ const Mypage = () => {
         <div className="m_t_2">
           <img src={mypageData?.profileImageUrl || profile_icon} alt="" />
           <div className="m_t_2_txt">
-            <p>{mypageData?.nickname ?? "-"}</p>
+            <p>
+              {loadErrors.profile ? "조회 실패" : (mypageData?.nickname ?? "-")}
+            </p>
             <span>
-              {mypageData
+              {mypageData?.departmentName && mypageData?.studentNumber
                 ? `${mypageData.departmentName} · ${mypageData.studentNumber}`
                 : "-"}
             </span>
@@ -90,7 +119,13 @@ const Mypage = () => {
           <img src={sujeonggu} alt="" />
           <div className="m_t_3_txt">
             <span>보유한 수정구</span>
-            <p>{mypageData ? `${mypageData.currencyBalance}개` : "-"}</p>
+            <p>
+              {loadErrors.wallet
+                ? "조회 실패"
+                : mypageData?.currencyBalance != null
+                  ? `${mypageData.currencyBalance}개`
+                  : "-"}
+            </p>
           </div>
           <div className="m_t_3_btn">
             <p>내역 보기</p>
@@ -117,7 +152,13 @@ const Mypage = () => {
             <MenuItem
               icon={block_icon}
               title="차단 목록"
-              detail={mypageData ? `${mypageData.blockedUserCount}명` : "-"}
+              detail={
+                loadErrors.blocked
+                  ? "조회 실패"
+                  : mypageData?.blockedUserCount != null
+                    ? `${mypageData.blockedUserCount}명`
+                    : "-"
+              }
               onClick={() => navigate("/mypage/block-list")}
             />
           </div>
