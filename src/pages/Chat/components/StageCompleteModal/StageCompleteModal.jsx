@@ -7,7 +7,6 @@ import copy from '../../../../assets/images/Chat/copy.svg';
 const StageCompleteModal = ({
     stage = 2,
     title = '취미 · MBTI가 해금됐어요!',
-    reward = '+10 수정구',
     infoLabel = '해금된 정보',
     infoValue = '독서, 여행, 게임 · INFJ',
     copyValue = stage === 4 ? infoValue : '',
@@ -35,12 +34,10 @@ const StageCompleteModal = ({
                     {title}
                 </h2>
 
-                {reward && (
-                    <div className="stage_complete_reward">
-                        <img src={gem} alt="" />
-                        <span>{reward}</span>
-                    </div>
-                )}
+                <div className="stage_complete_reward">
+                    <img src={gem} alt="" />
+                    <span>+5 수정구</span>
+                </div>
 
                 <div className="stage_complete_info">
                     <span className="stage_complete_info_label">

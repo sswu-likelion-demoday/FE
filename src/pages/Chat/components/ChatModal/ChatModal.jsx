@@ -12,7 +12,6 @@ const ChatModal = ({
     correctAnswer,
     correctAnswerLetter,
     partnerName = '상대방',
-    reward,
     partnerParticipationStatus,
 }) => {
     const isCorrect =
@@ -151,19 +150,12 @@ const ChatModal = ({
                             : '아쉬워요, 오답이에요!'}
                 </h2>
 
-                {isCorrect &&
-                    reward > 0 && (
-                        <div className="chat_modal_reward">
-                            <img
-                                src={gem}
-                                alt=""
-                            />
-
-                            <span>
-                                +{reward} 수정구
-                            </span>
-                        </div>
-                    )}
+                {isCorrect && (
+                    <div className="chat_modal_reward">
+                        <img src={gem} alt="" />
+                        <span>+3 수정구</span>
+                    </div>
+                )}
 
                 {isWrong &&
                     correctAnswer && (

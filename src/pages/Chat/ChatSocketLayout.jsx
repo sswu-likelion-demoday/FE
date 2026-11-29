@@ -492,7 +492,6 @@ const ChatRoomSocket = ({ chatId }) => {
                         unlockEvent.unlockLabel ||
                         '새로운 정보가 해금됐어요!'
                     }
-                    reward=""
                     infoLabel={unlockedFields.length ? '해금된 정보' : '해금 안내'}
                     infoValue={contact?.value ?? (unlockedFields.length ? unlockedFields.map(
                         ({ key, label, value }) => (
