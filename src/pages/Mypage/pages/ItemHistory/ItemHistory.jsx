@@ -13,41 +13,29 @@ const ItemHistory = () => {
 
   const [balance, setBalance] = useState(0);
   const [transactions, setTransactions] = useState([]);
-  const [nextCursor, setNextCursor] = useState(null);
-  const [hasNext, setHasNext] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const requestIdRef = useRef(0);
 
-  const fetchTransactions = useCallback(async (tab, cursor = null) => {
+  const fetchTransactions = useCallback(async (tab) => {
     const accessToken = sessionStorage.getItem("accessToken");
 
     if (!accessToken) return;
 
     const requestId = ++requestIdRef.current;
 
-    if (cursor === null) {
-      setTransactions([]);
-      setNextCursor(null);
-      setHasNext(false);
-    }
+    setTransactions([]);
 
     try {
       setIsLoading(true);
 
       const data = await getWalletTransactions(accessToken, {
         type: tab === "획득 내역" ? "EARN" : "USE",
-        cursor,
-        size: 20,
       });
 
       if (requestId !== requestIdRef.current) return;
 
       setBalance(data.balance);
-      setTransactions((prev) =>
-        cursor === null ? data.transactions : [...prev, ...data.transactions],
-      );
-      setNextCursor(data.nextCursor);
-      setHasNext(data.hasNext);
+      setTransactions(data.transactions);
     } catch (error) {
       if (requestId === requestIdRef.current) {
         console.error("수정구 내역 조회 실패:", error);
@@ -74,22 +62,6 @@ const ItemHistory = () => {
     fetchTransactions(tab);
   };
 
-  const groupedTransactions = transactions.reduce((acc, item) => {
-    const date = item.createdAt?.slice(0, 10) ?? "";
-
-    if (!acc[date]) {
-      acc[date] = [];
-    }
-
-    acc[date].push(item);
-    return acc;
-  }, {});
-
-  const reasonLabels = {
-    RELATIONSHIP_STAGE_COMPLETED: "관계 단계 달성",
-    QUEST_COMPLETED: "퀘스트 완료",
-  };
-
   return (
     <div className="page ItemHistory_wrap">
       <div className="itemhistory_top">
@@ -109,9 +81,13 @@ const ItemHistory = () => {
           />
         </div>
 
-        {selectedTab === "획득 내역" ? (
-          <div className="i_m_earning">
-            {Object.entries(groupedTransactions).map(([date, items]) => {
+        <div
+          className={selectedTab === "획득 내역" ? "i_m_earning" : "i_m_usage"}
+        >
+          {isLoading ? (
+            <p>불러오는 중...</p>
+          ) : (
+            transactions.map(({ date, transactions: items }) => {
               const [, month, day] = date.split("-");
 
               return (
@@ -124,32 +100,18 @@ const ItemHistory = () => {
                     {items.map((item) => (
                       <PointHistoryItem
                         key={item.transactionId}
-                        category={reasonLabels[item.reason] ?? item.reason}
+                        category={item.title}
                         title={item.description}
                         amount={item.amount}
-                        type={item.type}
+                        type={selectedTab === "획득 내역" ? "EARN" : "USE"}
                       />
                     ))}
                   </div>
                 </div>
               );
-            })}
-
-            {hasNext && nextCursor != null && (
-              <button
-                type="button"
-                onClick={() => fetchTransactions(selectedTab, nextCursor)}
-                disabled={isLoading}
-              >
-                {isLoading ? "불러오는 중..." : "더 보기"}
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="i_m_usage">
-            <p>사용 내역은 추후 연결 예정입니다.</p>
-          </div>
-        )}
+            })
+          )}
+        </div>
       </div>
     </div>
   );

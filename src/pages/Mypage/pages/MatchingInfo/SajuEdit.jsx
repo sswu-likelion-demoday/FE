@@ -10,7 +10,7 @@ const SajuEdit = () => {
   const location = useLocation();
   const saju = location.state?.saju;
 
-  const [isAllowed, setIsAllowed] = useState(saju?.enabled ?? false);
+  const [isAllowed, setIsAllowed] = useState(saju?.matchingEnabled ?? false);
   const [calendarType, setCalendarType] = useState(
     saju?.calendarType ?? "SOLAR",
   );
@@ -129,7 +129,7 @@ const SajuEdit = () => {
         </div>
       </div>
       <div className="sajuedit_bottom">
-        <BottomButton onClick={handleSave}>
+        <BottomButton onClick={handleSave} disabled={isSaving}>
           {isSaving ? "저장 중" : "저장하기"}
         </BottomButton>
         <p>사주 정보는 사주 매칭에만 사용돼요</p>

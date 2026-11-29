@@ -23,6 +23,24 @@ const hobbyOptions = [
   { id: 15, label: "콘텐츠 시청" },
 ];
 
+const hobbyMap = {
+  1: "CAFE",
+  2: "RESTAURANT",
+  3: "RUNNING",
+  4: "READING",
+  5: "TRAVEL",
+  6: "GAME",
+  7: "COOKING_BAKING",
+  8: "DRAWING_CRAFT",
+  9: "EXHIBITION",
+  10: "MUSIC",
+  11: "WALKING",
+  12: "FITNESS",
+  13: "BOARD_GAME",
+  14: "PHOTOGRAPHY",
+  15: "CONTENT_WATCHING",
+};
+
 const HobbyEdit = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -49,11 +67,18 @@ const HobbyEdit = () => {
       return;
     }
 
+    const hobbies = selectedValues.map((id) => hobbyMap[id]);
+
+    if (hobbies.some((value) => !value)) {
+      alert("유효하지 않은 선택값입니다.");
+      return;
+    }
+
     try {
       setIsSaving(true);
 
       await updateMatchingProfile(accessToken, {
-        hobbyIds: selectedValues,
+        hobbies,
       });
 
       alert("취미가 수정되었습니다.");

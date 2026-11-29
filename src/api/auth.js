@@ -133,3 +133,20 @@ export const reissueToken = async (refreshToken) => {
 
   return result.data;
 };
+
+export const logout = async (accessToken) => {
+  const response = await fetch(`${BASE_URL}/auth/logout`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "로그아웃에 실패했습니다.");
+  }
+
+  return result.data;
+};

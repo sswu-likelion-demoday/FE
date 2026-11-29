@@ -52,27 +52,27 @@ const MatchingInfo = () => {
       id: "meeting",
       title: "사람을 만나는 방식",
       description: "최대 2개",
-      items: matchingData?.socialStyles?.map((item) => item.name) ?? [],
+      items: matchingData?.socialStyles?.map((item) => item.content) ?? [],
       path: "/mypage/meeting-style-edit",
     },
     {
       id: "category",
       title: "관심 카테고리",
       description: "최소 3개",
-      items: matchingData?.interests?.map((item) => `#${item.name}`) ?? [],
+      items: matchingData?.interests?.map((item) => `#${item.content}`) ?? [],
       path: "/mypage/interest-category",
     },
     {
       id: "hobby",
       title: "즐겨하는 취미",
       description: "최소 3개",
-      items: matchingData?.hobbies?.map((item) => `#${item.name}`) ?? [],
+      items: matchingData?.hobbies?.map((item) => `#${item.content}`) ?? [],
       path: "/mypage/hobby-edit",
     },
     {
       id: "friend",
       title: "만나고 싶은 친구",
-      items: matchingData?.friendTypes?.map((item) => item.name) ?? [],
+      items: matchingData?.friendTypes?.map((item) => item.content) ?? [],
       path: "/mypage/friend-type-edit",
     },
   ];
@@ -103,32 +103,32 @@ const MatchingInfo = () => {
                 } else if (info.id === "meeting") {
                   navigate(info.path, {
                     state: {
-                      socialStyleCodes: matchingData?.socialStyles?.map(
-                        (item) => item.code,
+                      socialStyleIds: matchingData?.socialStyles?.map(
+                        (item) => item.optionId,
                       ),
                     },
                   });
                 } else if (info.id === "category") {
                   navigate(info.path, {
                     state: {
-                      interestCodes: matchingData?.interests?.map(
-                        (item) => item.code,
+                      interestIds: matchingData?.interests?.map(
+                        (item) => item.optionId,
                       ),
                     },
                   });
                 } else if (info.id === "hobby") {
                   navigate(info.path, {
                     state: {
-                      hobbyCodes: matchingData?.hobbies?.map(
-                        (item) => item.code,
+                      hobbyIds: matchingData?.hobbies?.map(
+                        (item) => item.optionId,
                       ),
                     },
                   });
                 } else if (info.id === "friend") {
                   navigate(info.path, {
                     state: {
-                      friendTypeCodes: matchingData?.friendTypes?.map(
-                        (item) => item.code,
+                      friendTypeIds: matchingData?.friendTypes?.map(
+                        (item) => item.optionId,
                       ),
                     },
                   });

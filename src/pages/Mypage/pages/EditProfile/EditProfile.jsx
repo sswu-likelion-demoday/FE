@@ -30,13 +30,12 @@ const EditProfile = () => {
         const data = await getMyProfile(accessToken);
 
         setNickname(data.nickname);
-        setDepartmentName(data.department?.name ?? "");
+        setDepartmentName(data.departmentName ?? "");
         setStudentNumber(data.studentNumber);
         setProfileImageUrl(data.profileImageUrl);
-
         setOriginalProfile({
           nickname: data.nickname,
-          departmentName: data.department?.name ?? "",
+          departmentName: data.departmentName ?? "",
         });
       } catch (error) {
         console.error("내 정보 조회 실패:", error);

@@ -23,6 +23,24 @@ const categoryOptions = [
   { id: 15, label: "취업·커리어" },
 ];
 
+const interestMap = {
+  1: "ART_EXHIBITION",
+  2: "MOVIE_DRAMA",
+  3: "MUSIC_CONCERT",
+  4: "TRAVEL",
+  5: "FOOD_CAFE",
+  6: "FASHION_BEAUTY",
+  7: "BOOK_WRITING",
+  8: "IT_TECH",
+  9: "FINANCE",
+  10: "ANIMAL",
+  11: "GAME",
+  12: "SELF_DEVELOPMENT",
+  13: "COOKING_BAKING",
+  14: "SPORTS",
+  15: "CAREER",
+};
+
 const InterestCategory = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -51,11 +69,18 @@ const InterestCategory = () => {
       return;
     }
 
+    const interests = selectedValues.map((id) => interestMap[id]);
+
+    if (interests.some((value) => !value)) {
+      alert("유효하지 않은 선택값입니다.");
+      return;
+    }
+
     try {
       setIsSaving(true);
 
       await updateMatchingProfile(accessToken, {
-        interestIds: selectedValues,
+        interests,
       });
 
       alert("관심 카테고리가 수정되었습니다.");

@@ -1,6 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { getMypage } from "../../api/mypage";
+import {
+  getMypage,
+  getWalletTransactions,
+  getBlockedUsers,
+} from "../../api/mypage";
+import { logout } from "../../api/auth";
 import "./Mypage.scss";
 import MenuItem from "./components/MenuItem";
 import LogoutModal from "./components/LogoutModal";
@@ -25,8 +30,17 @@ const Mypage = () => {
       if (!accessToken) return;
 
       try {
-        const data = await getMypage(accessToken);
-        setMypageData(data);
+        const [data, walletData, blockedData] = await Promise.all([
+          getMypage(accessToken),
+          getWalletTransactions(accessToken, { type: "EARN" }),
+          getBlockedUsers(accessToken),
+        ]);
+
+        setMypageData({
+          ...data,
+          currencyBalance: walletData.balance,
+          blockedUserCount: blockedData.totalBlockedCount,
+        });
       } catch (error) {
         console.error("마이페이지 조회 실패:", error);
       }
@@ -34,6 +48,25 @@ const Mypage = () => {
 
     fetchMypage();
   }, []);
+
+  const handleLogout = async () => {
+    const accessToken = sessionStorage.getItem("accessToken");
+
+    try {
+      if (accessToken) {
+        await logout(accessToken);
+      }
+    } catch (error) {
+      console.error("로그아웃 실패:", error);
+    } finally {
+      sessionStorage.removeItem("accessToken");
+      sessionStorage.removeItem("refreshToken");
+      sessionStorage.removeItem("nickname");
+
+      setShowLogoutModal(false);
+      navigate("/login", { replace: true });
+    }
+  };
 
   return (
     <div className="page Mypage_wrap">
@@ -120,13 +153,7 @@ const Mypage = () => {
       {showLogoutModal && (
         <LogoutModal
           onCancel={() => setShowLogoutModal(false)}
-          onConfirm={() => {
-            sessionStorage.removeItem("accessToken");
-            sessionStorage.removeItem("refreshToken");
-            sessionStorage.removeItem("nickname");
-            setShowLogoutModal(false);
-            navigate("/login", { replace: true });
-          }}
+          onConfirm={handleLogout}
         />
       )}
     </div>

@@ -185,27 +185,13 @@ export const updateSajuSettings = async (accessToken, sajuData) => {
 };
 
 // 수정구 내역 조회
-export const getWalletTransactions = async (
-  accessToken,
-  { type, cursor, size } = {},
-) => {
-  const params = new URLSearchParams();
-
-  if (type) params.append("type", type);
-  if (cursor != null) params.append("cursor", cursor);
-  if (size != null) params.append("size", size);
-
-  const query = params.toString();
-
-  const response = await fetch(
-    `${BASE_URL}/wallet/transactions${query ? `?${query}` : ""}`,
-    {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
+export const getWalletTransactions = async (accessToken, { type }) => {
+  const response = await fetch(`${BASE_URL}/wallet/transactions?type=${type}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
     },
-  );
+  });
 
   const result = await response.json();
 
@@ -217,8 +203,8 @@ export const getWalletTransactions = async (
 };
 
 // 공지사항 목록 조회
-export const getNotices = async (accessToken) => {
-  const response = await fetch(`${BASE_URL}/notices`, {
+export const getNotices = async (accessToken, category = "ALL") => {
+  const response = await fetch(`${BASE_URL}/notices?category=${category}`, {
     method: "GET",
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -229,6 +215,24 @@ export const getNotices = async (accessToken) => {
 
   if (!response.ok || !result.success) {
     throw new Error(result.message || "공지사항 조회에 실패했습니다.");
+  }
+
+  return result.data;
+};
+
+// 회원 탈퇴
+export const withdrawUser = async (accessToken) => {
+  const response = await fetch(`${BASE_URL}/users/me`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "회원 탈퇴에 실패했습니다.");
   }
 
   return result.data;

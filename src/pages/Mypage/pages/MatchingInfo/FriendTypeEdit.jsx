@@ -15,6 +15,16 @@ const friendOptions = [
   { id: 7, label: "오래 편하게 지낼 수 있는 친구" },
 ];
 
+const friendTypeMap = {
+  1: "EASY_TO_TALK",
+  2: "FUN_TO_BE_WITH",
+  3: "EMPATHETIC",
+  4: "MOTIVATING",
+  5: "SHARED_INTEREST",
+  6: "NEW_PERSPECTIVE",
+  7: "LONG_TERM",
+};
+
 const FriendTypeEdit = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -43,11 +53,18 @@ const FriendTypeEdit = () => {
       return;
     }
 
+    const friendTypes = selectedValues.map((id) => friendTypeMap[id]);
+
+    if (friendTypes.some((value) => !value)) {
+      alert("유효하지 않은 선택값입니다.");
+      return;
+    }
+
     try {
       setIsSaving(true);
 
       await updateMatchingProfile(accessToken, {
-        friendTypeIds: selectedValues,
+        friendTypes,
       });
 
       alert("친구 유형이 수정되었습니다.");
