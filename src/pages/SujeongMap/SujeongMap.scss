@@ -82,6 +82,16 @@
   border: 1px solid var(--sub1);
 }
 
+// 1단계 원 (기본 화면에서는 숨김, 확대하면 보임) - 다른 원과 같은 중심
+// Figma 확대 화면(약 1.4배): 지름 874, 원 03과 간격 96.34, 선 1.4px
+// → 1배 기준 반지름 243 × 437 / (437 - 96.34) ≈ 311.7, 선 1px (1.4배 확대 시 1.4px)
+.sm_m_circle.circle04 {
+  top: 14.3px; // 326 - 311.7
+  width: 623.4px;
+  height: 623.4px;
+  border: 1px solid var(--bg);
+}
+
 // ==========================================
 
 .sm_m_title {
@@ -166,9 +176,8 @@
   position: absolute;
 }
 
-.sm_m_orb.orb01 {
-  top: 203px;
-  left: 244px;
+// 구슬 크기 (위치는 단계에 따라 JSX에서 계산)
+.sm_m_orb.size_lg {
   width: 50px;
   height: 50px;
 
@@ -180,9 +189,7 @@
   }
 }
 
-.sm_m_orb.orb02 {
-  top: 175px;
-  left: 59px;
+.sm_m_orb.size_md {
   width: 40px;
   height: 40px;
 
@@ -194,23 +201,7 @@
   }
 }
 
-.sm_m_orb.orb03 {
-  top: 107px;
-  left: 314px;
-  width: 30px;
-  height: 30px;
-
-  img {
-    width: 44px;
-    height: 44px;
-    left: -7px;
-    top: -7px;
-  }
-}
-
-.sm_m_orb.orb04 {
-  top: 446px;
-  left: 378px;
+.sm_m_orb.size_sm {
   width: 30px;
   height: 30px;
 
@@ -253,12 +244,14 @@
   }
 }
 
+// 화면 높이와 상관없이 하단 메뉴(90px) 위 33px에 고정
+// Figma(393×852) y 705, 높이 24 → 852 - 705 - 24 = 123
 .sm_m_location {
-  position: absolute;
-  top: 598px;
+  position: fixed;
+  bottom: calc(90px + 33px);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 1;
+  z-index: 10;
   display: flex;
   align-items: center;
   gap: 3px;
@@ -304,6 +297,8 @@
   width: 50px;
   height: 50px;
   margin: 2.84px 2.84px 2.84px 0;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .sm_m_card_name {

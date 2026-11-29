@@ -37,6 +37,41 @@ export const getMatchingStatus = () => get("/matching/status");
 //   candidate: { userId, nickname, admissionYear, profileImageUrl, introduction } }
 export const postNormalMatching = () => post("/matching/recommendations");
 
+// 사주 매칭 실행: 저장된 사주 정보로 후보 1명 추천 (일반 매칭과 무료 횟수 공유)
+// { recommendationId, matchingType: "SAJU", compatibilityScore,
+//   candidate: { userId, nickname, admissionYear, profileImageUrl } }
+export const postSajuMatching = () => post("/matching/saju/recommendations");
+
+// 사주 매칭 설정 조회 / 저장
+// { matchingEnabled, calendarType: "SOLAR" | "LUNAR", birthDate: "2004-08-05", birthTime: "12:00" }
+// 꺼져 있으면 { matchingEnabled: false, 나머지 null }
+export const getSajuSettings = () => get("/matching/saju");
+export const saveSajuSettings = (data) => request("PUT", "/matching/saju", data);
+
+// 카테고리 매칭 상태 조회 (카테고리 매칭 홈)
+// { categories: [{ category: "MEAL" | "MENTORING" | "STUDY" | "EXERCISE",
+//   state: "NONE" | "WAITING" | "RESULT_PENDING", requestId, hasNewResult }] }
+export const getCategoryMatchStatus = () => get("/category-matches/status");
+
+// 카테고리 매칭 신청 (명세: POST /category-matches, 백엔드 실제 경로 기준)
+// body: { category, memberCount, conditions: { admissionYearMin, admissionYearMax, department, mbti }, allowPartialMatch }
+// { requestId, category, status: "WAITING", createdAt }
+export const createCategoryMatch = (data) => post("/category-matches/requests", data);
+
+// 카테고리 매칭 결과 상세 조회 (명세: /category-matches/{id}/result, 백엔드 실제 경로 기준)
+// { requestId, category, status, groupId,
+//   members: [{ userId, name, departmentName, admissionYear, profileImageUrl, mbti, contact }] }
+export const getCategoryMatchResult = (requestId) =>
+  get(`/category-matches/requests/${encodeURIComponent(requestId)}/result`);
+
+// 카테고리 매칭 결과 확인 완료 - 이후 같은 카테고리 재신청 가능
+// (명세: PATCH /category-matches/{id}/confirm, 백엔드 실제 메서드·경로 기준) → data: null
+export const confirmCategoryMatch = (requestId) =>
+  post(`/category-matches/requests/${encodeURIComponent(requestId)}/confirm`);
+// 부족한 기운 조회
+// { deficientElements: ["WATER"], elements: { WOOD, FIRE, EARTH, METAL, WATER } }
+export const getSajuElements = () => get("/matching/saju/elements");
+
 // 추천 자체는 슬롯을 차감하지 않으며, 채팅 요청 수락 후 관계가 생성되면 차감됨
 export const createMatchRequest = (recommendationId) =>
   post("/match-requests", { recommendationId });
