@@ -3,6 +3,8 @@ import './QuestCompleteNotice.scss';
 import star from '../../../../assets/images/Chat/star.svg';
 
 const QuestCompleteNotice = ({ title }) => {
+  const hasCompletionPrefix = /^[\s✦★⭐]*퀘스트 완료(?=$|[\s·:!.-])/u.test(title);
+
   return (
     <div className="quest_complete_notice">
       <img
@@ -12,7 +14,7 @@ const QuestCompleteNotice = ({ title }) => {
       />
 
       <span>
-        퀘스트 완료 · {title}
+        {hasCompletionPrefix ? title : `퀘스트 완료 · ${title ?? ''}`}
       </span>
     </div>
   );

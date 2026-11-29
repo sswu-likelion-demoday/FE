@@ -10,6 +10,7 @@ const StageCompleteModal = ({
     reward = '+10 수정구',
     infoLabel = '해금된 정보',
     infoValue = '독서, 여행, 게임 · INFJ',
+    copyValue = stage === 4 ? infoValue : '',
     profileButtonText = '프로필에서 보기',
     continueButtonText = '대화 계속하기',
     onProfile,
@@ -24,18 +25,22 @@ const StageCompleteModal = ({
                     className="stage_complete_orb"
                 />
 
-                <span className="stage_complete_badge">
-                    {stage}단계 완료
-                </span>
+                {stage && (
+                    <span className="stage_complete_badge">
+                        {stage}단계 완료
+                    </span>
+                )}
 
                 <h2 className="stage_complete_title">
                     {title}
                 </h2>
 
-                <div className="stage_complete_reward">
-                    <img src={gem} alt="" />
-                    <span>{reward}</span>
-                </div>
+                {reward && (
+                    <div className="stage_complete_reward">
+                        <img src={gem} alt="" />
+                        <span>{reward}</span>
+                    </div>
+                )}
 
                 <div className="stage_complete_info">
                     <span className="stage_complete_info_label">
@@ -47,11 +52,11 @@ const StageCompleteModal = ({
                             {infoValue}
                         </strong>
 
-                        {stage === 4 && (
+                        {copyValue && (
                             <button
                                 type="button"
                                 className="stage_complete_copy"
-                                onClick={() => navigator.clipboard.writeText(infoValue)}
+                                onClick={() => navigator.clipboard.writeText(copyValue)}
                                 aria-label="카카오톡 ID 복사"
                             >
                                 <img src={copy} alt="" />

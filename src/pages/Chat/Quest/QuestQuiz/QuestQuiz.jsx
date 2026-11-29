@@ -2,6 +2,7 @@ import './QuestQuiz.scss';
 
 import {
     useEffect,
+    useLayoutEffect,
     useState,
 } from 'react';
 
@@ -15,6 +16,7 @@ import arrow_left from '../../../../assets/images/Chat/arrow_left.svg';
 
 import ChatModal from '../../components/ChatModal/ChatModal';
 import StageCompleteModal from '../../components/StageCompleteModal/StageCompleteModal';
+import { useChatSocket } from '../../ChatSocketLayout';
 
 import {
     getRelationshipStage,
@@ -88,6 +90,18 @@ const QuestQuiz = () => {
         errorMessage,
         setErrorMessage,
     ] = useState('');
+
+    const { setQuizModalBlockingUnlock } = useChatSocket();
+    const shouldBlockUnlock = isSubmitting || Boolean(quizResult) || showStageComplete;
+
+    useLayoutEffect(() => {
+        if (!shouldBlockUnlock) {
+            return;
+        }
+
+        setQuizModalBlockingUnlock(true);
+        return () => setQuizModalBlockingUnlock(false);
+    }, [shouldBlockUnlock, setQuizModalBlockingUnlock]);
 
     /*
      * location.state가 없는 직접 접근에도 대응.
