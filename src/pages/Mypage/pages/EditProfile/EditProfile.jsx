@@ -50,8 +50,15 @@ const EditProfile = () => {
 
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      alert("이미지 파일만 선택할 수 있습니다.");
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type)) {
+      alert("JPG, PNG, WebP 형식의 이미지만 선택할 수 있습니다.");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert("프로필 이미지는 5MB 이하여야 합니다.");
       return;
     }
 
@@ -128,7 +135,7 @@ const EditProfile = () => {
 
           <input
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             ref={fileInputRef}
             onChange={handleImageChange}
             style={{ display: "none" }}

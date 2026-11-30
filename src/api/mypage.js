@@ -80,12 +80,13 @@ export const updateMyProfile = async (
 ) => {
   const formData = new FormData();
 
-  formData.append(
-    "request",
-    new Blob([JSON.stringify(updateData)], {
-      type: "application/json",
-    }),
-  );
+  if (updateData.nickname !== undefined) {
+    formData.append("nickname", updateData.nickname);
+  }
+
+  if (updateData.departmentName !== undefined) {
+    formData.append("departmentName", updateData.departmentName);
+  }
 
   if (profileImage) {
     formData.append("profileImage", profileImage);
