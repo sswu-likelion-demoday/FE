@@ -18,8 +18,11 @@
   margin-top: 20.5px;
   cursor: pointer;
 
-  img {
+  > img {
     width: 96px;
+    height: 96px;
+    object-fit: cover;
+    border-radius: 50%;
   }
 
   .e_m_1_camera {
@@ -134,12 +137,12 @@
   max-width: 350px;
   height: 50px;
   margin: 0 auto;
-  background-color: var(--sub1);
   border-radius: 10px;
+  background-color: #7455f7;
+  color: var(--white);
 
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--bg2);
   font-size: 22px;
 }

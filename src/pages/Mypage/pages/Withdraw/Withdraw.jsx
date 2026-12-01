@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { withdrawUser } from "../../../../api/mypage";
 import MypageHeader from "../../components/MypageHeader";
 import "./Withdraw.scss";
 import check_icon from "../../../../assets/images/Mypage/check_icon_2.svg";
@@ -16,6 +17,33 @@ const Withdraw = () => {
   const [selectedReason, setSelectedReason] =
     useState("원하는 인연을 찾았어요");
   const [isAgreed, setIsAgreed] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const nickname = sessionStorage.getItem("nickname");
+
+  const handleWithdraw = async () => {
+    if (!isAgreed || isLoading) return;
+
+    const accessToken = sessionStorage.getItem("accessToken");
+
+    if (!accessToken) return;
+
+    try {
+      setIsLoading(true);
+
+      await withdrawUser(accessToken);
+
+      sessionStorage.removeItem("accessToken");
+      sessionStorage.removeItem("refreshToken");
+      sessionStorage.removeItem("nickname");
+
+      navigate("/login", { replace: true });
+    } catch (error) {
+      console.error("회원 탈퇴 실패:", error);
+      alert(error.message || "회원 탈퇴에 실패했습니다.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="page Withdraw_wrap">
@@ -25,7 +53,7 @@ const Withdraw = () => {
 
       <div className="withdraw_main">
         <div className="withdraw_info">
-          <h2>나리님, 정말 떠나시나요?</h2>
+          <h2>{nickname || "회원"}님, 정말 떠나시나요?</h2>
           <p>탈퇴하면 아래 정보가 모두 삭제되고 복구할 수 없어요.</p>
         </div>
 
@@ -63,11 +91,10 @@ const Withdraw = () => {
         <button
           type="button"
           className="withdraw_button"
-          onClick={() => {
-            // TODO: 회원 탈퇴 API 연동
-          }}
+          onClick={handleWithdraw}
+          disabled={!isAgreed || isLoading}
         >
-          탈퇴하기
+          {isLoading ? "탈퇴 처리 중..." : "탈퇴하기"}
         </button>
       </div>
     </div>

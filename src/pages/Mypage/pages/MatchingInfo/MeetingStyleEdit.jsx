@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
+import { updateMatchingProfile } from "../../../../api/mypage";
 import OptionGroup from "../../../Onboarding/Preference/components/OptionGroup";
 import MatchingEditLayout from "../../components/MatchingEditLayout";
 import "./MeetingStyleEdit.scss";
@@ -13,9 +14,66 @@ const meetingOptions = [
   { id: 6, label: "한 번 친해지면 오래 깊게 지내는 편이에요" },
 ];
 
+const socialStyleMap = {
+  1: "FIRST_APPROACH",
+  2: "RESPOND_COMFORTABLY",
+  3: "CONVERSATION_BASED",
+  4: "ACTIVITY_BASED",
+  5: "CASUAL_START",
+  6: "SLOW_AND_DEEP",
+};
+
 const MeetingStyleEdit = () => {
   const navigate = useNavigate();
-  const [selectedValues, setSelectedValues] = useState([3, 6]);
+  const location = useLocation();
+
+  const originalValues = location.state?.socialStyleIds;
+
+  const [selectedValues, setSelectedValues] = useState(originalValues ?? []);
+
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSave = async () => {
+    if (isSaving) return;
+
+    if (!Array.isArray(originalValues)) {
+      alert("기존 매칭 정보를 불러오지 못했습니다.");
+      return;
+    }
+
+    if (selectedValues.length < 1 || selectedValues.length > 2) {
+      alert("만남 방식은 1~2개 선택해 주세요.");
+      return;
+    }
+
+    const accessToken = sessionStorage.getItem("accessToken");
+
+    if (!accessToken) {
+      alert("로그인이 필요합니다.");
+      return;
+    }
+
+    const socialStyles = selectedValues.map((id) => socialStyleMap[id]);
+
+    if (socialStyles.some((value) => !value)) {
+      alert("유효하지 않은 선택값입니다.");
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+
+      await updateMatchingProfile(accessToken, {
+        socialStyles,
+      });
+
+      navigate("/mypage/matching-info");
+    } catch (error) {
+      alert(error.message || "만남 방식 수정에 실패했습니다.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <MatchingEditLayout
@@ -30,7 +88,7 @@ const MeetingStyleEdit = () => {
       }
       description="최대 2개까지 선택"
       selectedCount={selectedValues.length}
-      onSave={() => navigate("/mypage/matching-info")}
+      onSave={handleSave}
     >
       <OptionGroup
         options={meetingOptions}

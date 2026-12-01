@@ -1,5 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  getMypage,
+  getWalletTransactions,
+  getBlockedUsers,
+} from "../../api/mypage";
+import { logout } from "../../api/auth";
 import "./Mypage.scss";
 import MenuItem from "./components/MenuItem";
 import LogoutModal from "./components/LogoutModal";
@@ -15,16 +21,95 @@ import contact_icon from "../../assets/images/Mypage/contact_icon.svg";
 const Mypage = () => {
   const navigate = useNavigate();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [mypageData, setMypageData] = useState(null);
+  const [loadErrors, setLoadErrors] = useState({});
+
+  useEffect(() => {
+    let ignore = false;
+
+    const fetchMypage = async () => {
+      const accessToken = sessionStorage.getItem("accessToken");
+
+      if (!accessToken) return;
+
+      const [profile, wallet, blocked] = await Promise.allSettled([
+        getMypage(accessToken),
+        getWalletTransactions(accessToken, { type: "EARN" }),
+        getBlockedUsers(accessToken),
+      ]);
+
+      if (ignore) return;
+
+      setMypageData({
+        ...(profile.status === "fulfilled" ? profile.value : {}),
+        currencyBalance:
+          wallet.status === "fulfilled" ? wallet.value.balance : null,
+        blockedUserCount:
+          blocked.status === "fulfilled"
+            ? blocked.value.totalBlockedCount
+            : null,
+      });
+
+      setLoadErrors({
+        profile: profile.status === "rejected",
+        wallet: wallet.status === "rejected",
+        blocked: blocked.status === "rejected",
+      });
+
+      if (profile.status === "rejected") {
+        console.error("프로필 조회 실패:", profile.reason);
+      }
+
+      if (wallet.status === "rejected") {
+        console.error("수정구 조회 실패:", wallet.reason);
+      }
+
+      if (blocked.status === "rejected") {
+        console.error("차단 목록 조회 실패:", blocked.reason);
+      }
+    };
+
+    fetchMypage();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const handleLogout = async () => {
+    const accessToken = sessionStorage.getItem("accessToken");
+
+    try {
+      if (accessToken) {
+        await logout(accessToken);
+      }
+    } catch (error) {
+      console.error("로그아웃 실패:", error);
+    } finally {
+      sessionStorage.removeItem("accessToken");
+      sessionStorage.removeItem("refreshToken");
+      sessionStorage.removeItem("nickname");
+
+      setShowLogoutModal(false);
+      navigate("/login", { replace: true });
+    }
+  };
 
   return (
     <div className="page Mypage_wrap">
       <div className="mypage_top">
         <div className="m_t_1">마이</div>
         <div className="m_t_2">
-          <img src={profile_icon} alt="" />
+          <img src={mypageData?.profileImageUrl || profile_icon} alt="" />
           <div className="m_t_2_txt">
-            <p>나리</p>
-            <span>컴퓨터공학과 · 24학번</span>
+            <p>
+              {loadErrors.profile ? "조회 실패" : (mypageData?.nickname ?? "-")}
+            </p>
+            <span>
+              {mypageData?.departmentName && mypageData?.studentNumber
+                ? `${mypageData.departmentName} · ${String(mypageData.studentNumber).slice(2, 4)}학번`
+                : "-"}
+            </span>
           </div>
           <button onClick={() => navigate("/mypage/edit-profile")}>
             내 정보 수정
@@ -34,7 +119,13 @@ const Mypage = () => {
           <img src={sujeonggu} alt="" />
           <div className="m_t_3_txt">
             <span>보유한 수정구</span>
-            <p>120개</p>
+            <p>
+              {loadErrors.wallet
+                ? "조회 실패"
+                : mypageData?.currencyBalance != null
+                  ? `${mypageData.currencyBalance}개`
+                  : "-"}
+            </p>
           </div>
           <div className="m_t_3_btn">
             <p>내역 보기</p>
@@ -61,7 +152,13 @@ const Mypage = () => {
             <MenuItem
               icon={block_icon}
               title="차단 목록"
-              detail="2명"
+              detail={
+                loadErrors.blocked
+                  ? "조회 실패"
+                  : mypageData?.blockedUserCount != null
+                    ? `${mypageData.blockedUserCount}명`
+                    : "-"
+              }
               onClick={() => navigate("/mypage/block-list")}
             />
           </div>
@@ -97,9 +194,7 @@ const Mypage = () => {
       {showLogoutModal && (
         <LogoutModal
           onCancel={() => setShowLogoutModal(false)}
-          onConfirm={() => {
-            setShowLogoutModal(false);
-          }}
+          onConfirm={handleLogout}
         />
       )}
     </div>
