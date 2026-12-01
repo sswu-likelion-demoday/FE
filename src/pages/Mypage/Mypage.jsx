@@ -107,7 +107,7 @@ const Mypage = () => {
             </p>
             <span>
               {mypageData?.departmentName && mypageData?.studentNumber
-                ? `${mypageData.departmentName} · ${mypageData.studentNumber}`
+                ? `${mypageData.departmentName} · ${String(mypageData.studentNumber).slice(2, 4)}학번`
                 : "-"}
             </span>
           </div>
