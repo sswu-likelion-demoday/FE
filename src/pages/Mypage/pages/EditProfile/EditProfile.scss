@@ -18,8 +18,11 @@
   margin-top: 20.5px;
   cursor: pointer;
 
-  img {
+  > img {
     width: 96px;
+    height: 96px;
+    object-fit: cover;
+    border-radius: 50%;
   }
 
   .e_m_1_camera {
