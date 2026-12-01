@@ -23,6 +23,14 @@
   align-items: center;
   gap: 14px;
 
+  > img {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
   button {
     width: 83px;
     height: 31px;
@@ -38,6 +46,7 @@
     align-items: center;
     justify-content: center;
     margin-left: auto;
+    flex-shrink: 0;
   }
 }
 
