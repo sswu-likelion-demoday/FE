@@ -162,3 +162,149 @@
 .quest_quiz_submit:disabled {
     opacity: 0.4;
 }
+
+.quest_quiz_preparing {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-bottom: clamp(12px, calc(100dvh - 722px), 60px);
+
+    .quest_quiz_stage {
+        gap: 4px;
+        line-height: 140%;
+    }
+}
+
+.quest_quiz_preparing_status {
+    flex: 1;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding-block: 24px;
+    text-align: center;
+
+    h2 {
+        color: var(--text);
+        font-size: 22px;
+        font-weight: 700;
+    }
+
+    p {
+        margin-top: 10px;
+        color: #5F5A75;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+}
+
+.quest_quiz_preparing_orb {
+    position: relative;
+    width: 200px;
+    height: 200px;
+
+    img {
+        position: absolute;
+        top: 36px;
+        left: 28px;
+    }
+}
+
+.quest_quiz_preparing_ring {
+    position: absolute;
+    inset: var(--ring-inset);
+    border-radius: 50%;
+    background-color: var(--main);
+    opacity: var(--ring-opacity);
+    animation: quest_quiz_ring_pulse 3.6s ease-in-out var(--ring-delay) infinite;
+}
+
+.quest_quiz_preparing_ring_inner {
+    --ring-inset: 38px;
+    --ring-opacity: 0.17;
+    --ring-delay: 0s;
+}
+
+.quest_quiz_preparing_ring_middle {
+    --ring-inset: 20px;
+    --ring-opacity: 0.12;
+    --ring-delay: 0.45s;
+}
+
+.quest_quiz_preparing_ring_outer {
+    --ring-inset: 0;
+    --ring-opacity: 0.07;
+    --ring-delay: 0.9s;
+}
+
+.quest_quiz_preparing_highlight {
+    position: absolute;
+    top: 65.8px;
+    left: 75.7px;
+    width: 22px;
+    height: 14px;
+    border-radius: 50%;
+    background-color: var(--bg);
+    transform: rotate(-20deg);
+}
+
+.quest_quiz_preparing_sparkle {
+    position: absolute;
+    top: 30px;
+    left: 150px;
+    font-size: 22px;
+}
+
+.quest_quiz_preparing_dots {
+    display: flex;
+    gap: 8px;
+
+    span {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: var(--main);
+        animation: quest_quiz_dot_pulse 2.7s ease-in-out infinite;
+    }
+
+    span:nth-child(2) {
+        opacity: 0.55;
+        animation-delay: 0.3s;
+    }
+
+    span:nth-child(3) {
+        opacity: 0.28;
+        animation-delay: 0.6s;
+    }
+}
+
+@keyframes quest_quiz_ring_pulse {
+    0%, 55%, 100% {
+        opacity: var(--ring-opacity);
+        transform: scale(1);
+    }
+
+    24% {
+        opacity: calc(var(--ring-opacity) * 1.35);
+        transform: scale(1.03);
+    }
+}
+
+@keyframes quest_quiz_dot_pulse {
+    0%, 56%, 100% {
+        opacity: 0.28;
+    }
+
+    24% {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .quest_quiz_preparing_ring,
+    .quest_quiz_preparing_dots span {
+        animation: none;
+    }
+}

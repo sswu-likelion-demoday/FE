@@ -157,17 +157,25 @@ export const submitMeetingVerification =
                 }
             );
 
-        const result =
-            await response.json();
+        const result = await response.json().catch((error) => {
+            if (response.ok) {
+                throw error;
+            }
+            return null;
+        });
 
         if (
             !response.ok ||
-            !result.success
+            !result?.success
         ) {
-            throw createApiError(
+            const error = createApiError(
                 result,
-                '만남 인증에 실패했습니다.'
+                response.ok
+                    ? '만남 인증에 실패했습니다.'
+                    : `만남 인증에 실패했습니다. (HTTP ${response.status})`
             );
+            error.status = response.status;
+            throw error;
         }
 
         return result.data;

@@ -2,6 +2,7 @@ import './QuestQuiz.scss';
 
 import {
     useEffect,
+    useLayoutEffect,
     useState,
 } from 'react';
 
@@ -14,12 +15,10 @@ import {
 import arrow_left from '../../../../assets/images/Chat/arrow_left.svg';
 
 import ChatModal from '../../components/ChatModal/ChatModal';
-import StageCompleteModal from '../../components/StageCompleteModal/StageCompleteModal';
+import { useChatSocket } from '../../ChatSocketLayout';
+import QuestQuizPreparing from './QuestQuizPreparing';
 
-import {
-    getRelationshipStage,
-    getQuest,
-} from '../../data/relationshipData';
+import { getQuest } from '../../data/relationshipData';
 
 import {
     getAiQuiz,
@@ -70,14 +69,10 @@ const QuestQuiz = () => {
     ] = useState(null);
 
     const [
-        showStageComplete,
-        setShowStageComplete,
-    ] = useState(false);
-
-    const [
         isLoading,
         setIsLoading,
     ] = useState(true);
+    const [chatRoomStage, setChatRoomStage] = useState(null);
 
     const [
         isSubmitting,
@@ -88,6 +83,18 @@ const QuestQuiz = () => {
         errorMessage,
         setErrorMessage,
     ] = useState('');
+
+    const { setQuizModalBlockingUnlock } = useChatSocket();
+    const shouldBlockUnlock = isSubmitting || Boolean(quizResult);
+
+    useLayoutEffect(() => {
+        if (!shouldBlockUnlock) {
+            return;
+        }
+
+        setQuizModalBlockingUnlock(true);
+        return () => setQuizModalBlockingUnlock(false);
+    }, [shouldBlockUnlock, setQuizModalBlockingUnlock]);
 
     /*
      * location.state가 없는 직접 접근에도 대응.
@@ -105,6 +112,7 @@ const QuestQuiz = () => {
 
                 try {
                     setIsLoading(true);
+                    setChatRoomStage(null);
                     setErrorMessage('');
 
                     if (
@@ -120,6 +128,7 @@ const QuestQuiz = () => {
                             return;
                         }
 
+                        setChatRoomStage(chatRoom.currentStage);
                         resolvedRelationshipId =
                             chatRoom.relationshipId;
 
@@ -243,11 +252,6 @@ const QuestQuiz = () => {
         location.state?.quest ??
         4;
 
-    const currentStageData =
-        getRelationshipStage(
-            currentStage
-        );
-
     const localCurrentQuest =
         getQuest(
             currentStage,
@@ -327,7 +331,7 @@ const QuestQuiz = () => {
 
                 if (
                     error.code ===
-                    'INVALID_QUIZ_ANSWER'
+                    'QUIZ_OPTION_INVALID'
                 ) {
                     /*
                      * 선택지가 서버와 맞지 않으면
@@ -398,17 +402,15 @@ const QuestQuiz = () => {
              * 둘 다 제출해서
              * 현재 단계까지 완료된 경우
              *
-             * 정답/오답 여부와 관계없이
-             * 단계 완료 모달을 보여준다.
+             * 채팅으로 돌아가면 소켓 이벤트 큐에서
+             * 정보 해금 모달을 표시한다.
              */
             if (
                 quizResult
                     .completion
                     ?.stageCompleted
             ) {
-                setShowStageComplete(
-                    true
-                );
+                handleContinue();
 
                 return;
             }
@@ -465,44 +467,16 @@ const QuestQuiz = () => {
         );
     };
 
-    const handleProfile = () => {
-        const completion =
-            quizResult
-                ?.completion;
-
-        navigate(
-            `/chat/${chatId}/profile`,
-            {
-                state: {
-                    relationshipId,
-
-                    completedStage:
-                        completion
-                            ?.completedStage ??
-                        currentStage,
-
-                    currentStage:
-                        completion
-                            ?.newStage ??
-                        currentStage + 1,
-
-                    currentQuestNumber:
-                        1,
-                },
-            }
-        );
-    };
-
     if (isLoading) {
         return (
-            <div className="page">
-                <div className="quest_quiz">
-                    <p>
-                        AI 퀴즈를 만들고
-                        있어요.
-                    </p>
-                </div>
-            </div>
+            <QuestQuizPreparing
+                stage={
+                    location.state?.stage != null
+                        ? { stage: location.state.stage }
+                        : chatRoomStage
+                }
+                onBack={handleBack}
+            />
         );
     }
 
@@ -665,10 +639,10 @@ const QuestQuiz = () => {
                     </button>
                 </div>
 
-                {quizResult && !showStageComplete && (
+                {quizResult && (
                     <ChatModal
                         type={
-                            quizResult.correct
+                            quizResult.correct === true
                                 ? 'correct'
                                 : 'wrong'
                         }
@@ -676,9 +650,6 @@ const QuestQuiz = () => {
                         correctAnswer={
                             quizResult
                                 .correctAnswer
-                        }
-                        reward={
-                            quizResult.reward
                         }
                         partnerParticipationStatus={
                             quizResult
@@ -690,39 +661,6 @@ const QuestQuiz = () => {
                     />
                 )}
 
-                {showStageComplete && (
-                    <StageCompleteModal
-                        stage={
-                            quizResult
-                                ?.completion
-                                ?.completedStage ??
-                            currentStageData.stage
-                        }
-                        title={`${quizResult
-                            ?.completion
-                            ?.unlockLabel ??
-                            currentStageData
-                                .unlockTitle
-                            }가 해금됐어요!`}
-                        reward=""
-                        infoLabel="해금된 정보"
-                        infoValue={
-                            quizResult
-                                ?.completion
-                                ?.unlockLabel ??
-                            currentStageData
-                                .unlockTitle
-                        }
-                        profileButtonText="프로필에서 보기"
-                        continueButtonText="대화 계속하기"
-                        onProfile={
-                            handleProfile
-                        }
-                        onContinue={
-                            handleContinue
-                        }
-                    />
-                )}
             </div>
         </div>
     );

@@ -2,7 +2,6 @@ import './ChatRoom.scss';
 
 import {
   useCallback,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -105,7 +104,7 @@ const ChatRoom = () => {
   const {
     isSocketConnected,
     subscribeToMessages,
-    latestEvent,
+    subscribeToEvents,
     reconnectCount,
     relationshipCompleted,
     sendMessage,
@@ -203,6 +202,35 @@ const ChatRoom = () => {
   const detailRequestRef = useRef(0);
   const disconnectedMessageRef = useRef(null);
   const mountedRef = useRef(false);
+  const messageScrollRef = useRef(null);
+  const previousScrollRef = useRef(null);
+  const latestMessageId = String(messages.at(-1)?.messageId ?? '');
+  const scrollToLatest = useCallback(() => {
+    const container = messageScrollRef.current;
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!isLoading) {
+      scrollToLatest();
+    }
+  }, [isLoading, latestMessageId, scrollToLatest]);
+
+  useLayoutEffect(() => {
+    const previousScroll = previousScrollRef.current;
+    const container = messageScrollRef.current;
+    if (!previousScroll || !container) {
+      return;
+    }
+
+    previousScrollRef.current = null;
+    if (latestMessageId === previousScroll.latestMessageId) {
+      container.scrollTop =
+        previousScroll.top + container.scrollHeight - previousScroll.height;
+    }
+  }, [messages, latestMessageId]);
 
   const fetchChatRoomDetail = useCallback(async () => {
     const requestId = ++detailRequestRef.current;
@@ -215,9 +243,9 @@ const ChatRoom = () => {
 
       setChatRoomDetail(data);
       syncRelationshipStatus(data.relationshipStatus);
-      setShowQuestCard(
-        data.relationshipStatus === 'ACTIVE' && Boolean(data.currentQuest)
-      );
+      if (data.relationshipStatus !== 'ACTIVE' || !data.currentQuest) {
+        setShowQuestCard(false);
+      }
     } catch (error) {
       if (detailRequestRef.current === requestId) {
         throw error;
@@ -371,48 +399,17 @@ const ChatRoom = () => {
   /*
    * WebSocket 이벤트
    */
-  useEffect(() => {
-    if (isLoading || !latestEvent) {
-      return;
-    }
-
-    if (
-      latestEvent.type ===
-      'QUEST_OPENED'
-    ) {
+  useLayoutEffect(() => subscribeToEvents((event) => {
+    if (event.type === 'QUEST_OPENED') {
+      setShowQuestCard(true);
       refreshChatRoomDetail();
-
-      setShowQuestCard(
-        true
-      );
-
-      return;
-    }
-
-    if (
-      latestEvent.type ===
-      'INFORMATION_UNLOCKED'
-    ) {
+    } else if (event.type === 'INFORMATION_UNLOCKED') {
       refreshChatRoomDetail();
-
-      return;
-    }
-
-    if (
-      latestEvent.type ===
-      'RELATIONSHIP_COMPLETED'
-    ) {
-      setShowQuestCard(
-        false
-      );
-
+    } else if (event.type === 'RELATIONSHIP_COMPLETED') {
+      setShowQuestCard(false);
       refreshChatRoomDetail();
     }
-  }, [
-    isLoading,
-    latestEvent,
-    refreshChatRoomDetail,
-  ]);
+  }), [subscribeToEvents, refreshChatRoomDetail]);
 
   const partner =
     chatRoomDetail?.partner ??
@@ -692,6 +689,15 @@ const ChatRoom = () => {
           return;
         }
 
+        const container = messageScrollRef.current;
+        if (container) {
+          previousScrollRef.current = {
+            top: container.scrollTop,
+            height: container.scrollHeight,
+            latestMessageId: container.dataset.latestMessageId,
+          };
+        }
+
         setMessages(
           (
             previousMessages
@@ -753,9 +759,11 @@ const ChatRoom = () => {
       return false;
     }
 
-    return sendMessage(
-      content
-    );
+    const sent = sendMessage(content);
+    if (sent) {
+      scrollToLatest();
+    }
+    return sent;
   };
 
   /*
@@ -1130,7 +1138,7 @@ const ChatRoom = () => {
             questLabel={
               showQuestCard
                 ? '새 퀘스트 · 진행 중'
-                : '진행 중 퀘스트'
+                : '진행 중인 퀘스트'
             }
             unlockText={
               chatRoomDetail
@@ -1143,7 +1151,11 @@ const ChatRoom = () => {
           />
         )}
 
-        <div className="chat_room_body">
+        <div
+          className="chat_room_body"
+          ref={messageScrollRef}
+          data-latest-message-id={latestMessageId}
+        >
           <main
             className={`chat_room_messages ${isRelationshipComplete ||
                 isRelationshipEnded

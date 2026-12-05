@@ -10,7 +10,7 @@ const QuestBanner = ({
   currentQuest,
   totalQuest,
   title,
-  questLabel = '진행 중 퀘스트',
+  questLabel = '진행 중인 퀘스트',
   unlockText,
   onProgressClick,
 }) => {

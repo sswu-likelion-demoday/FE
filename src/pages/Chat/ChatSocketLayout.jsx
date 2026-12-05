@@ -19,8 +19,22 @@ import {
     disconnectChatSocket,
     sendChatMessage,
 } from '../../api/chatSocket';
+import { getPartnerProfile } from '../../api/relationship';
 
 import StageCompleteModal from './components/StageCompleteModal/StageCompleteModal';
+
+// PartnerProfile 화면과 동일한 단계별 공개 항목.
+const profileFieldsByStage = {
+    1: [['interests', '관심사']],
+    2: [['hobbies', '취미'], ['mbti', 'MBTI']],
+    3: [
+        ['name', '이름'],
+        ['studentNumber', '학번'],
+        ['department', '학과'],
+        ['profileImage', '프로필 사진'],
+    ],
+    4: [['contact', '연락 수단']],
+};
 
 const ChatSocketContext =
     createContext(null);
@@ -85,18 +99,21 @@ const ChatRoomSocket = ({ chatId }) => {
         };
     }, []);
 
-    const [
-        latestEvent,
-        setLatestEvent,
-    ] = useState(null);
+    const eventListenerRef = useRef(null);
+    const subscribeToEvents = useCallback((listener) => {
+        eventListenerRef.current = listener;
+        return () => {
+            if (eventListenerRef.current === listener) {
+                eventListenerRef.current = null;
+            }
+        };
+    }, []);
 
     const [latestUnlockEvent, setLatestUnlockEvent] = useState(null);
     const [reconnectCount, setReconnectCount] = useState(0);
 
-    const [
-        pendingUnlockEvent,
-        setPendingUnlockEvent,
-    ] = useState(null);
+    const [unlockQueue, setUnlockQueue] = useState([]);
+    const [isQuizModalBlockingUnlock, setQuizModalBlockingUnlock] = useState(false);
 
     /*
      * WebSocket 이벤트 기준
@@ -177,6 +194,7 @@ const ChatRoomSocket = ({ chatId }) => {
         }
 
         let hasConnected = false;
+        let disposed = false;
 
         const client =
             createChatSocket({
@@ -211,10 +229,6 @@ const ChatRoomSocket = ({ chatId }) => {
                         event
                     );
 
-                    setLatestEvent(
-                        event
-                    );
-
                     /*
                      * 정보 해금 이벤트
                      */
@@ -241,12 +255,30 @@ const ChatRoomSocket = ({ chatId }) => {
                         );
 
                         setLatestUnlockEvent(event);
-                        setPendingUnlockEvent(
-                            event
-                        );
+                        eventListenerRef.current?.(event);
+
+                        setUnlockQueue((queue) => [...queue, { event, ready: false }]);
+                        const finishUnlock = (profile) => {
+                            if (!disposed) {
+                                setUnlockQueue((queue) => queue.map((entry) =>
+                                    entry.event === event ? { event, profile, ready: true } : entry
+                                ));
+                            }
+                        };
+
+                        getPartnerProfile(event.relationshipId)
+                            .then(finishUnlock)
+                            .catch((error) => {
+                                if (!disposed) {
+                                    console.error('해금 정보 조회 실패:', error);
+                                    finishUnlock(null);
+                                }
+                            });
 
                         return;
                     }
+
+                    eventListenerRef.current?.(event);
 
                     /*
                      * 관계 완료 이벤트
@@ -342,6 +374,7 @@ const ChatRoomSocket = ({ chatId }) => {
             client;
 
         return () => {
+            disposed = true;
             if (
                 clientRef.current ===
                 client
@@ -402,17 +435,18 @@ const ChatRoomSocket = ({ chatId }) => {
             () => ({
                 isSocketConnected,
                 subscribeToMessages,
-                latestEvent,
+                subscribeToEvents,
                 latestUnlockEvent,
                 reconnectCount,
                 relationshipCompleted,
                 sendMessage,
                 syncRelationshipStatus,
+                setQuizModalBlockingUnlock,
             }),
             [
                 isSocketConnected,
                 subscribeToMessages,
-                latestEvent,
+                subscribeToEvents,
                 latestUnlockEvent,
                 reconnectCount,
                 relationshipCompleted,
@@ -421,12 +455,27 @@ const ChatRoomSocket = ({ chatId }) => {
             ]
         );
 
-    const unlockStage =
-        pendingUnlockEvent
-            ?.completedStage ??
-        pendingUnlockEvent
-            ?.stage ??
-        1;
+    const nextUnlock = unlockQueue[0];
+    const unlockEvent = nextUnlock?.ready ? nextUnlock.event : null;
+    const unlockProfile = nextUnlock?.profile;
+    const unlockStage = unlockEvent?.completedStage ?? unlockEvent?.stage;
+    const unlockedFields = (profileFieldsByStage[unlockStage] ?? [])
+        .flatMap(([key, label]) => {
+            const field = unlockProfile?.[key];
+            if (field?.unlocked !== true) {
+                return [];
+            }
+
+            const value = Array.isArray(field.values) ? field.values.join(', ') : field.value;
+            return value ? [{ key, label, value }] : [];
+        });
+    const contact = unlockedFields.find(({ key }) => key === 'contact');
+
+    const dismissUnlock = () => {
+        setUnlockQueue((queue) =>
+            queue[0]?.event === unlockEvent ? queue.slice(1) : queue
+        );
+    };
 
     return (
         <ChatSocketContext.Provider
@@ -434,28 +483,34 @@ const ChatRoomSocket = ({ chatId }) => {
         >
             <Outlet />
 
-            {pendingUnlockEvent && (
+            {unlockEvent && !isQuizModalBlockingUnlock && (
                 <StageCompleteModal
                     stage={
-                        unlockStage
+                        unlockStage ?? null
                     }
                     title={
-                        pendingUnlockEvent
-                            .unlockLabel ||
+                        unlockEvent.unlockLabel ||
                         '새로운 정보가 해금됐어요!'
                     }
-                    reward=""
-                    infoLabel="해금 안내"
-                    infoValue="프로필에서 새로 공개된 정보를 확인해보세요."
+                    infoLabel={unlockedFields.length ? '해금된 정보' : '해금 안내'}
+                    infoValue={contact?.value ?? (unlockedFields.length ? unlockedFields.map(
+                        ({ key, label, value }) => (
+                            <span key={key} className="stage_complete_info_field">
+                                {label}{' '}
+                                {key === 'profileImage'
+                                    ? <img src={value} alt="공개된 상대 프로필 사진" width="72" />
+                                    : value}
+                            </span>
+                        )
+                    ) : '프로필에서 새로 공개된 정보를 확인해보세요.')}
+                    copyValue={contact?.value ?? ''}
                     profileButtonText="프로필에서 보기"
                     continueButtonText="대화 계속하기"
                     onProfile={() => {
                         const event =
-                            pendingUnlockEvent;
+                            unlockEvent;
 
-                        setPendingUnlockEvent(
-                            null
-                        );
+                        dismissUnlock();
 
                         navigate(
                             `/chat/${chatId}/profile`,
@@ -475,11 +530,7 @@ const ChatRoomSocket = ({ chatId }) => {
                             }
                         );
                     }}
-                    onContinue={() =>
-                        setPendingUnlockEvent(
-                            null
-                        )
-                    }
+                    onContinue={dismissUnlock}
                 />
             )}
         </ChatSocketContext.Provider>
