@@ -16,6 +16,7 @@ import arrow_left from '../../../../assets/images/Chat/arrow_left.svg';
 
 import ChatModal from '../../components/ChatModal/ChatModal';
 import { useChatSocket } from '../../ChatSocketLayout';
+import QuestQuizPreparing from './QuestQuizPreparing';
 
 import { getQuest } from '../../data/relationshipData';
 
@@ -71,6 +72,7 @@ const QuestQuiz = () => {
         isLoading,
         setIsLoading,
     ] = useState(true);
+    const [chatRoomStage, setChatRoomStage] = useState(null);
 
     const [
         isSubmitting,
@@ -110,6 +112,7 @@ const QuestQuiz = () => {
 
                 try {
                     setIsLoading(true);
+                    setChatRoomStage(null);
                     setErrorMessage('');
 
                     if (
@@ -125,6 +128,7 @@ const QuestQuiz = () => {
                             return;
                         }
 
+                        setChatRoomStage(chatRoom.currentStage);
                         resolvedRelationshipId =
                             chatRoom.relationshipId;
 
@@ -327,7 +331,7 @@ const QuestQuiz = () => {
 
                 if (
                     error.code ===
-                    'INVALID_QUIZ_ANSWER'
+                    'QUIZ_OPTION_INVALID'
                 ) {
                     /*
                      * 선택지가 서버와 맞지 않으면
@@ -465,14 +469,14 @@ const QuestQuiz = () => {
 
     if (isLoading) {
         return (
-            <div className="page">
-                <div className="quest_quiz">
-                    <p>
-                        AI 퀴즈를 만들고
-                        있어요.
-                    </p>
-                </div>
-            </div>
+            <QuestQuizPreparing
+                stage={
+                    location.state?.stage != null
+                        ? { stage: location.state.stage }
+                        : chatRoomStage
+                }
+                onBack={handleBack}
+            />
         );
     }
 
