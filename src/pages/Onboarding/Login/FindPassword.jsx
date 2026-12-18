@@ -13,12 +13,16 @@ const FindPassword = () => {
   const [email, setEmail] = useState("");
   const [authCode, setAuthCode] = useState("");
   const [isEmailVerified, setIsEmailVerified] = useState(false);
+  const [verificationToken, setVerificationToken] = useState("");
 
   const handleSendEmail = async () => {
     if (!email.trim()) return;
 
     try {
-      await sendVerificationEmail(email.trim());
+      setIsEmailVerified(false);
+      setVerificationToken("");
+
+      await sendVerificationEmail(email.trim(), "RESET");
       alert("인증번호가 발송되었습니다.");
     } catch (error) {
       alert(error.message);
@@ -29,11 +33,14 @@ const FindPassword = () => {
     if (!email.trim() || !authCode.trim()) return;
 
     try {
-      await verifyEmail(email.trim(), authCode.trim());
+      const result = await verifyEmail(email.trim(), authCode.trim(), "RESET");
+
+      setVerificationToken(result.verificationToken);
       setIsEmailVerified(true);
       alert("이메일 인증이 완료되었습니다.");
     } catch (error) {
       setIsEmailVerified(false);
+      setVerificationToken("");
       alert(error.message);
     }
   };
@@ -52,7 +59,11 @@ const FindPassword = () => {
             <input
               type="text"
               value={studentId}
-              onChange={(e) => setStudentId(e.target.value)}
+              onChange={(e) => {
+                setStudentId(e.target.value);
+                setIsEmailVerified(false);
+                setVerificationToken("");
+              }}
             />
           </div>
         </div>
@@ -66,6 +77,7 @@ const FindPassword = () => {
               onChange={(e) => {
                 setEmail(e.target.value);
                 setIsEmailVerified(false);
+                setVerificationToken("");
               }}
             />
             <button
@@ -79,7 +91,7 @@ const FindPassword = () => {
 
           <div className="findpw_m_2_txt">
             <p>인증번호가 발송되지 않았나요?</p>
-            <span>다시 시도</span>
+            <span onClick={handleSendEmail}>다시 시도</span>
           </div>
 
           <div className="findpw_m_2_box2">
@@ -90,6 +102,7 @@ const FindPassword = () => {
               onChange={(e) => {
                 setAuthCode(e.target.value);
                 setIsEmailVerified(false);
+                setVerificationToken("");
               }}
             />
             <button
@@ -106,14 +119,17 @@ const FindPassword = () => {
       <div className="findpassword_bot">
         <button
           className={`findpassword_bot_btn ${
-            studentId.trim() && isEmailVerified ? "active" : ""
+            studentId.trim() && isEmailVerified && verificationToken
+              ? "active"
+              : ""
           }`}
-          disabled={!studentId.trim() || !isEmailVerified}
+          disabled={!studentId.trim() || !isEmailVerified || !verificationToken}
           onClick={() =>
             navigate("/login/reset-password", {
               state: {
                 studentNumber: studentId.trim(),
                 email: email.trim(),
+                verificationToken,
               },
             })
           }

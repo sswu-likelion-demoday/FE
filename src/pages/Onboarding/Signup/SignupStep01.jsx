@@ -34,8 +34,8 @@ const SignupStep01 = () => {
     studentId.trim() &&
     checkedStudentId === studentId.trim() &&
     isEmailValid &&
-    verifiedEmail === email.trim(),
-    verificationToken
+    verifiedEmail === email.trim() &&
+    verificationToken,
   );
 
   const handleCheckStudentId = async () => {
@@ -83,7 +83,8 @@ const SignupStep01 = () => {
     setIsVerifying(true);
 
     try {
-      const result = await verifyEmail(email.trim(), authCode.trim(),"SIGNUP");
+      const result = await verifyEmail(email.trim(), authCode.trim(), "SIGNUP");
+      setVerificationToken(result.verificationToken);
       setVerifiedEmail(email.trim());
       alert("이메일 인증이 완료되었습니다.");
     } catch (error) {
@@ -180,7 +181,11 @@ const SignupStep01 = () => {
               return;
             }
 
-            if (!email.trim() || verifiedEmail !== email.trim()) {
+            if (
+              !email.trim() ||
+              verifiedEmail !== email.trim() ||
+              !verificationToken
+            ) {
               alert("이메일 인증을 완료해주세요.");
               return;
             }
