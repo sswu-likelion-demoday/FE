@@ -10,13 +10,14 @@ const ResetPassword = () => {
 
   const studentNumber = location.state?.studentNumber || "";
   const email = location.state?.email || "";
+  const verificationToken = location.state?.verificationToken || "";
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
 
   const handleResetPassword = async () => {
-    if (!email || !studentNumber) {
+    if (!email || !studentNumber|| !verificationToken)  {
       alert("이메일 인증을 먼저 진행해 주세요.");
       return;
     }
@@ -26,7 +27,7 @@ const ResetPassword = () => {
     try {
       setIsSubmitting(true);
 
-      await resetPassword(email, studentNumber, password);
+      await resetPassword(email, studentNumber, password,  verificationToken);
 
       alert("비밀번호가 변경되었습니다.");
       navigate("/login", { replace: true });

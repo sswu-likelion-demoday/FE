@@ -24,6 +24,7 @@ const SignupStep01 = () => {
   const [isSending, setIsSending] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifiedEmail, setVerifiedEmail] = useState(null);
+  const [verificationToken, setVerificationToken] = useState("");
 
   const isEmailValid =
     studentId.trim() !== "" &&
@@ -34,6 +35,7 @@ const SignupStep01 = () => {
     checkedStudentId === studentId.trim() &&
     isEmailValid &&
     verifiedEmail === email.trim(),
+    verificationToken
   );
 
   const handleCheckStudentId = async () => {
@@ -62,10 +64,11 @@ const SignupStep01 = () => {
     if (!isEmailValid || isSending) return;
 
     setIsSending(true);
+    setVerifiedEmail(null);
+    setVerificationToken("");
 
     try {
-      await sendVerificationEmail(email.trim());
-      setVerifiedEmail(null);
+      await sendVerificationEmail(email.trim(), "SIGNUP");
       alert("인증번호가 발송되었습니다.");
     } catch (error) {
       alert(error.message || "인증번호 발송에 실패했습니다.");
@@ -80,11 +83,12 @@ const SignupStep01 = () => {
     setIsVerifying(true);
 
     try {
-      await verifyEmail(email.trim(), authCode.trim());
+      const result = await verifyEmail(email.trim(), authCode.trim(),"SIGNUP");
       setVerifiedEmail(email.trim());
       alert("이메일 인증이 완료되었습니다.");
     } catch (error) {
       setVerifiedEmail(null);
+      setVerificationToken("");
       alert(error.message || "이메일 인증에 실패했습니다.");
     } finally {
       setIsVerifying(false);
@@ -107,6 +111,7 @@ const SignupStep01 = () => {
               onChange={(e) => {
                 setStudentId(e.target.value);
                 setCheckedStudentId(null);
+                setVerificationToken("");
               }}
             />
             <button
@@ -128,6 +133,7 @@ const SignupStep01 = () => {
               onChange={(e) => {
                 setEmail(e.target.value);
                 setVerifiedEmail(null);
+                setVerificationToken("");
               }}
             />
             <button
@@ -183,6 +189,7 @@ const SignupStep01 = () => {
               state: {
                 studentNumber: studentId.trim(),
                 email: email.trim(),
+                verificationToken,
               },
             });
           }}

@@ -49,10 +49,11 @@ const SignupStep03 = () => {
       return;
     }
 
-    const { studentNumber, email, name, department_name, kakaoId } =
+    const { studentNumber, email, name, department_name, kakaoId,verificationToken } =
       location.state ?? {};
 
-    if (!studentNumber || !email || !name || !department_name || !kakaoId) {
+    if (!studentNumber || !email || !name || !department_name || !kakaoId ||
+  !verificationToken ) {
       alert("이전 회원가입 단계의 정보가 없습니다.");
       return;
     }
@@ -68,7 +69,8 @@ const SignupStep03 = () => {
         contact: kakaoId,
         nickname: nickname.trim(),
         password,
-      };
+        verificationToken,
+    };
 
       await signup(signupData, profileImage);
 

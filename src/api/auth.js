@@ -14,7 +14,7 @@ export const checkStudentNumber = async (studentNumber) => {
   return result.data.available;
 };
 
-export const sendVerificationEmail = async (email) => {
+export const sendVerificationEmail = async (email, purpose) => {
   const response = await fetch(`${BASE_URL}/auth/email/send`, {
     method: "POST",
     headers: {
@@ -32,22 +32,22 @@ export const sendVerificationEmail = async (email) => {
   return result.data;
 };
 
-export const verifyEmail = async (email, verificationCode) => {
+export const verifyEmail = async (email, verificationCode, purpose) => {
   const response = await fetch(`${BASE_URL}/auth/email/verify`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ email, verificationCode }),
+    body: JSON.stringify({ email, verificationCode, purpose,}),
   });
 
   const result = await response.json();
 
-  if (!response.ok || !result.success || !result.data?.verified) {
+  if (!response.ok || !result.success || !result.data?.verified || !result.data?.verificationToken) {
     throw new Error(result.message || "이메일 인증에 실패했습니다.");
   }
 
-  return result.data.verified;
+  return result.data;
 };
 
 export const signup = async (signupData, profileImage) => {
@@ -94,7 +94,7 @@ export const login = async (studentNumber, password) => {
   return result.data;
 };
 
-export const resetPassword = async (email, studentNumber, newPassword) => {
+export const resetPassword = async (email, studentNumber, newPassword, verificationToken) => {
   const response = await fetch(`${BASE_URL}/auth/password/reset`, {
     method: "POST",
     headers: {
@@ -104,6 +104,7 @@ export const resetPassword = async (email, studentNumber, newPassword) => {
       email,
       studentNumber,
       newPassword,
+      verificationToken,
     }),
   });
 
