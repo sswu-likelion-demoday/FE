@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   checkStudentNumber,
@@ -25,6 +25,15 @@ const SignupStep01 = () => {
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifiedEmail, setVerifiedEmail] = useState(null);
   const [verificationToken, setVerificationToken] = useState("");
+
+  const verificationRequestId = useRef(0);
+
+  const resetVerification = () => {
+    const requestId = ++verificationRequestId.current;
+    setVerifiedEmail(null);
+    setVerificationToken("");
+    return requestId;
+  };
 
   const isEmailValid =
     studentId.trim() !== "" &&
@@ -61,16 +70,20 @@ const SignupStep01 = () => {
   };
 
   const handleSendEmail = async () => {
-    if (!isEmailValid || isSending) return;
+    if (!isEmailValid || isSending || isVerifying) return;
 
+    const requestId = resetVerification();
     setIsSending(true);
-    setVerifiedEmail(null);
-    setVerificationToken("");
 
     try {
       await sendVerificationEmail(email.trim(), "SIGNUP");
+
+      if (requestId !== verificationRequestId.current) return;
+
       alert("인증번호가 발송되었습니다.");
     } catch (error) {
+      if (requestId !== verificationRequestId.current) return;
+
       alert(error.message || "인증번호 발송에 실패했습니다.");
     } finally {
       setIsSending(false);
@@ -78,16 +91,22 @@ const SignupStep01 = () => {
   };
 
   const handleVerifyEmail = async () => {
-    if (!email.trim() || !authCode.trim() || isVerifying) return;
+    if (!isEmailValid || !authCode.trim() || isVerifying || isSending) return;
 
+    const requestId = resetVerification();
     setIsVerifying(true);
 
     try {
       const result = await verifyEmail(email.trim(), authCode.trim(), "SIGNUP");
+
+      if (requestId !== verificationRequestId.current) return;
+
       setVerificationToken(result.verificationToken);
       setVerifiedEmail(email.trim());
       alert("이메일 인증이 완료되었습니다.");
     } catch (error) {
+      if (requestId !== verificationRequestId.current) return;
+
       setVerifiedEmail(null);
       setVerificationToken("");
       alert(error.message || "이메일 인증에 실패했습니다.");
@@ -112,7 +131,7 @@ const SignupStep01 = () => {
               onChange={(e) => {
                 setStudentId(e.target.value);
                 setCheckedStudentId(null);
-                setVerificationToken("");
+                resetVerification();
               }}
             />
             <button
@@ -133,8 +152,7 @@ const SignupStep01 = () => {
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
-                setVerifiedEmail(null);
-                setVerificationToken("");
+                resetVerification();
               }}
             />
             <button
@@ -147,14 +165,19 @@ const SignupStep01 = () => {
           </div>
           <div className="s01_m_2_txt">
             <p>인증번호가 발송되지 않았나요?</p>
-            <span onClick={handleSendEmail}>다시 시도</span>
+            <button type="button" onClick={handleSendEmail}>
+              다시 시도
+            </button>
           </div>
           <div className="s01_m_2_box">
             <input
               type="text"
               placeholder="인증번호 입력"
               value={authCode}
-              onChange={(e) => setAuthCode(e.target.value)}
+              onChange={(e) => {
+                setAuthCode(e.target.value);
+                resetVerification();
+              }}
             />
             <button
               className={authCode.trim() && !isVerifying ? "active" : ""}

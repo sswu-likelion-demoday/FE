@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { sendVerificationEmail, verifyEmail } from "../../../api/auth";
 
@@ -14,31 +14,53 @@ const FindPassword = () => {
   const [authCode, setAuthCode] = useState("");
   const [isEmailVerified, setIsEmailVerified] = useState(false);
   const [verificationToken, setVerificationToken] = useState("");
+  const verificationRequestId = useRef(0);
+
+  const resetVerification = () => {
+    const requestId = ++verificationRequestId.current;
+    setIsEmailVerified(false);
+    setVerificationToken("");
+    return requestId;
+  };
 
   const handleSendEmail = async () => {
-    if (!email.trim()) return;
+    const requestedEmail = email.trim();
+    if (!requestedEmail) return;
+
+    const requestId = resetVerification();
 
     try {
-      setIsEmailVerified(false);
-      setVerificationToken("");
+      await sendVerificationEmail(requestedEmail, "RESET");
 
-      await sendVerificationEmail(email.trim(), "RESET");
+      if (requestId !== verificationRequestId.current) return;
+
       alert("인증번호가 발송되었습니다.");
     } catch (error) {
+      if (requestId !== verificationRequestId.current) return;
+
       alert(error.message);
     }
   };
 
   const handleVerifyEmail = async () => {
-    if (!email.trim() || !authCode.trim()) return;
+    const requestedEmail = email.trim();
+    const requestedCode = authCode.trim();
+
+    if (!requestedEmail || !requestedCode) return;
+
+    const requestId = resetVerification();
 
     try {
-      const result = await verifyEmail(email.trim(), authCode.trim(), "RESET");
+      const result = await verifyEmail(requestedEmail, requestedCode, "RESET");
+
+      if (requestId !== verificationRequestId.current) return;
 
       setVerificationToken(result.verificationToken);
       setIsEmailVerified(true);
       alert("이메일 인증이 완료되었습니다.");
     } catch (error) {
+      if (requestId !== verificationRequestId.current) return;
+
       setIsEmailVerified(false);
       setVerificationToken("");
       alert(error.message);
@@ -61,8 +83,7 @@ const FindPassword = () => {
               value={studentId}
               onChange={(e) => {
                 setStudentId(e.target.value);
-                setIsEmailVerified(false);
-                setVerificationToken("");
+                resetVerification();
               }}
             />
           </div>
@@ -76,8 +97,7 @@ const FindPassword = () => {
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
-                setIsEmailVerified(false);
-                setVerificationToken("");
+                resetVerification();
               }}
             />
             <button
@@ -91,7 +111,9 @@ const FindPassword = () => {
 
           <div className="findpw_m_2_txt">
             <p>인증번호가 발송되지 않았나요?</p>
-            <span onClick={handleSendEmail}>다시 시도</span>
+            <button type="button" onClick={handleSendEmail}>
+              다시 시도
+            </button>
           </div>
 
           <div className="findpw_m_2_box2">
@@ -101,8 +123,7 @@ const FindPassword = () => {
               value={authCode}
               onChange={(e) => {
                 setAuthCode(e.target.value);
-                setIsEmailVerified(false);
-                setVerificationToken("");
+                resetVerification();
               }}
             />
             <button
