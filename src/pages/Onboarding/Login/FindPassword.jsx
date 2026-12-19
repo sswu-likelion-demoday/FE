@@ -80,9 +80,10 @@ const FindPassword = () => {
           <div className="findpw_m_1_box">
             <input
               type="text"
+              inputMode="numeric"
               value={studentId}
               onChange={(e) => {
-                setStudentId(e.target.value);
+                setStudentId(e.target.value.replace(/\D/g, "").slice(0, 8));
                 resetVerification();
               }}
             />

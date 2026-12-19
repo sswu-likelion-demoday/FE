@@ -88,45 +88,50 @@ const SajuEdit = () => {
           />
         </div>
 
-        <div className="sajuedit_birth">
-          <div className="sajuedit_birth_top">
-            <label htmlFor="saju-birth-date">생년월일</label>
-            <div className="sajuedit_calendar">
-              {[
-                { label: "양력", value: "SOLAR" },
-                { label: "음력", value: "LUNAR" },
-              ].map((type) => (
-                <button
-                  key={type.value}
-                  type="button"
-                  className={calendarType === type.value ? "selected" : ""}
-                  aria-pressed={calendarType === type.value}
-                  onClick={() => setCalendarType(type.value)}
-                >
-                  {type.label}
-                </button>
-              ))}
+        {isAllowed && (
+          <>
+            <div className="sajuedit_birth">
+              <div className="sajuedit_birth_top">
+                <label htmlFor="saju-birth-date">생년월일</label>
+                <div className="sajuedit_calendar">
+                  {[
+                    { label: "양력", value: "SOLAR" },
+                    { label: "음력", value: "LUNAR" },
+                  ].map((type) => (
+                    <button
+                      key={type.value}
+                      type="button"
+                      className={calendarType === type.value ? "selected" : ""}
+                      aria-pressed={calendarType === type.value}
+                      onClick={() => setCalendarType(type.value)}
+                    >
+                      {type.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <input
+                id="saju-birth-date"
+                type="date"
+                value={birthDate}
+                onChange={(e) => setBirthDate(e.target.value)}
+              />
             </div>
-          </div>
 
-          <input
-            id="saju-birth-date"
-            type="date"
-            value={birthDate}
-            onChange={(e) => setBirthDate(e.target.value)}
-          />
-        </div>
+            <div className="sajuedit_time">
+              <label htmlFor="saju-birth-time">태어난 시간</label>
+              <input
+                id="saju-birth-time"
+                type="time"
+                value={birthTime}
+                onChange={(e) => setBirthTime(e.target.value)}
+              />
 
-        <div className="sajuedit_time">
-          <label htmlFor="saju-birth-time">태어난 시간</label>
-          <input
-            id="saju-birth-time"
-            type="time"
-            value={birthTime}
-            onChange={(e) => setBirthTime(e.target.value)}
-          />
-          <p>태어난 시간을 모르면 비워두셔도 돼요</p>
-        </div>
+              <p>태어난 시간을 모르면 비워두셔도 돼요</p>
+            </div>
+          </>
+        )}
       </div>
       <div className="sajuedit_bottom">
         <BottomButton onClick={handleSave} disabled={isSaving}>

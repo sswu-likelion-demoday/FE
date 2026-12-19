@@ -103,7 +103,7 @@ const InterestCategory = () => {
           선택해 주세요
         </>
       }
-      description="최소 3개 이상 선택"
+      description="최소 3개 ~ 최대 5개 선택"
       selectedCount={selectedValues.length}
       onSave={handleSave}
       disabled={

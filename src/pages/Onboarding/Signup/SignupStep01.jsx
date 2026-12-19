@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   checkStudentNumber,
@@ -22,11 +22,22 @@ const SignupStep01 = () => {
   const [isChecking, setIsChecking] = useState(false);
   const [checkedStudentId, setCheckedStudentId] = useState(null);
   const [isSending, setIsSending] = useState(false);
+  const [resendSeconds, setResendSeconds] = useState(0);
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifiedEmail, setVerifiedEmail] = useState(null);
   const [verificationToken, setVerificationToken] = useState("");
 
   const verificationRequestId = useRef(0);
+
+  useEffect(() => {
+    if (resendSeconds <= 0) return;
+
+    const timer = setTimeout(() => {
+      setResendSeconds((prev) => prev - 1);
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [resendSeconds]);
 
   const resetVerification = () => {
     const requestId = ++verificationRequestId.current;
@@ -70,13 +81,15 @@ const SignupStep01 = () => {
   };
 
   const handleSendEmail = async () => {
-    if (!isEmailValid || isSending || isVerifying) return;
+    if (!isEmailValid || isSending || isVerifying || resendSeconds > 0) return;
 
     const requestId = resetVerification();
     setIsSending(true);
 
     try {
       await sendVerificationEmail(email.trim(), "SIGNUP");
+
+      setResendSeconds(60);
 
       if (requestId !== verificationRequestId.current) return;
 
@@ -127,9 +140,10 @@ const SignupStep01 = () => {
           <div className="s01_m_box">
             <input
               type="text"
+              inputMode="numeric"
               value={studentId}
               onChange={(e) => {
-                setStudentId(e.target.value);
+                setStudentId(e.target.value.replace(/\D/g, "").slice(0, 8));
                 setCheckedStudentId(null);
                 resetVerification();
               }}
@@ -156,17 +170,32 @@ const SignupStep01 = () => {
               }}
             />
             <button
-              className={isEmailValid && !isSending ? "active" : ""}
+              className={
+                isEmailValid &&
+                !isSending &&
+                !isVerifying &&
+                resendSeconds === 0
+                  ? "active"
+                  : ""
+              }
               onClick={handleSendEmail}
-              disabled={!isEmailValid || isSending}
+              disabled={
+                !isEmailValid || isSending || isVerifying || resendSeconds > 0
+              }
             >
               {isSending ? "전송 중" : "전송"}
             </button>
           </div>
           <div className="s01_m_2_txt">
             <p>인증번호가 발송되지 않았나요?</p>
-            <button type="button" onClick={handleSendEmail}>
-              다시 시도
+            <button
+              type="button"
+              onClick={handleSendEmail}
+              disabled={
+                !isEmailValid || isSending || isVerifying || resendSeconds > 0
+              }
+            >
+              {resendSeconds > 0 ? `${resendSeconds}초 후 재시도` : "다시 시도"}
             </button>
           </div>
           <div className="s01_m_2_box">
