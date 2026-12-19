@@ -23,6 +23,7 @@ const SignupStep01 = () => {
   const [checkedStudentId, setCheckedStudentId] = useState(null);
   const [isSending, setIsSending] = useState(false);
   const [resendSeconds, setResendSeconds] = useState(0);
+  const [resendDeadline, setResendDeadline] = useState(0);
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifiedEmail, setVerifiedEmail] = useState(null);
   const [verificationToken, setVerificationToken] = useState("");
@@ -30,14 +31,31 @@ const SignupStep01 = () => {
   const verificationRequestId = useRef(0);
 
   useEffect(() => {
-    if (resendSeconds <= 0) return;
+    if (!resendDeadline) return;
 
-    const timer = setTimeout(() => {
-      setResendSeconds((prev) => prev - 1);
-    }, 1000);
+    const updateRemaining = () => {
+      const remaining = Math.max(
+        0,
+        Math.ceil((resendDeadline - Date.now()) / 1000),
+      );
 
-    return () => clearTimeout(timer);
-  }, [resendSeconds]);
+      setResendSeconds(remaining);
+
+      if (remaining === 0) {
+        setResendDeadline(0);
+      }
+    };
+
+    updateRemaining();
+
+    const timer = setInterval(updateRemaining, 1000);
+    document.addEventListener("visibilitychange", updateRemaining);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", updateRemaining);
+    };
+  }, [resendDeadline]);
 
   const resetVerification = () => {
     const requestId = ++verificationRequestId.current;
@@ -81,7 +99,13 @@ const SignupStep01 = () => {
   };
 
   const handleSendEmail = async () => {
-    if (!isEmailValid || isSending || isVerifying || resendSeconds > 0) return;
+    if (
+      !isEmailValid ||
+      isSending ||
+      isVerifying ||
+      Date.now() < resendDeadline
+    )
+      return;
 
     const requestId = resetVerification();
     setIsSending(true);
@@ -89,6 +113,7 @@ const SignupStep01 = () => {
     try {
       await sendVerificationEmail(email.trim(), "SIGNUP");
 
+      setResendDeadline(Date.now() + 60 * 1000);
       setResendSeconds(60);
 
       if (requestId !== verificationRequestId.current) return;
