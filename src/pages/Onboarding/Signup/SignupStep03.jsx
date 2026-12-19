@@ -49,11 +49,23 @@ const SignupStep03 = () => {
       return;
     }
 
-    const { studentNumber, email, name, department_name, kakaoId,verificationToken } =
-      location.state ?? {};
+    const {
+      studentNumber,
+      email,
+      name,
+      department_name,
+      kakaoId,
+      verificationToken,
+    } = location.state ?? {};
 
-    if (!studentNumber || !email || !name || !department_name || !kakaoId ||
-  !verificationToken ) {
+    if (
+      !studentNumber ||
+      !email ||
+      !name ||
+      !department_name ||
+      !kakaoId ||
+      !verificationToken
+    ) {
       alert("이전 회원가입 단계의 정보가 없습니다.");
       return;
     }
@@ -70,7 +82,7 @@ const SignupStep03 = () => {
         nickname: nickname.trim(),
         password,
         verificationToken,
-    };
+      };
 
       await signup(signupData, profileImage);
 
@@ -167,6 +179,15 @@ const SignupStep03 = () => {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+
+          {password && !isPasswordValid && (
+            <p className="s03_password_error">
+              {password.length < 8
+                ? "비밀번호는 8자리 이상 입력해 주세요."
+                : "특수문자를 포함해 주세요."}
+            </p>
+          )}
+
           <div className="s03_m_3_box">
             <input
               type="password"
@@ -183,9 +204,11 @@ const SignupStep03 = () => {
                   : ""
               }
             >
-              {passwordConfirm && password !== passwordConfirm
-                ? "불일치"
-                : "일치"}
+              {passwordConfirm
+                ? password === passwordConfirm
+                  ? "일치"
+                  : "불일치"
+                : ""}
             </p>
           </div>
         </div>

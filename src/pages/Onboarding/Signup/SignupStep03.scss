@@ -40,6 +40,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  overflow: hidden;
 }
 
 // =====================================
@@ -144,4 +145,10 @@
 
 .signupstep03_bot_btn.active {
   background-color: var(--main);
+}
+
+.s03_password_error {
+  color: #d6336c;
+  font-size: 13px;
+  margin-top: 6px;
 }
