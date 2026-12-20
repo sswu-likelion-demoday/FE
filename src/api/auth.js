@@ -1,9 +1,6 @@
 import { BASE_URL } from "./config";
 
 export const checkStudentNumber = async (studentNumber) => {
-  if (!/^[0-9]{8}$/.test(studentNumber)) {
-    throw new Error("학번은 숫자 8자리로 입력해 주세요.");
-  }
   const response = await fetch(
     `${BASE_URL}/auth/student-numbers/check?studentNumber=${encodeURIComponent(studentNumber)}`,
   );
@@ -36,10 +33,6 @@ export const sendVerificationEmail = async (email, purpose) => {
 };
 
 export const verifyEmail = async (email, verificationCode, purpose) => {
-  if (!/^[0-9]{6}$/.test(verificationCode)) {
-    throw new Error("인증번호는 숫자 6자리로 입력해 주세요.");
-  }
-
   const response = await fetch(`${BASE_URL}/auth/email/verify`, {
     method: "POST",
     headers: {

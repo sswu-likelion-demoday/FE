@@ -52,12 +52,9 @@ const Login = () => {
           <p>학번</p>
           <input
             type="text"
-            inputMode="numeric"
             className="l_m_input"
             value={studentId}
-            onChange={(e) =>
-              setStudentId(e.target.value.replace(/\D/g, "").slice(0, 8))
-            }
+            onChange={(e) => setStudentId(e.target.value)}
           />
         </div>
         <div className="l_m_2">
